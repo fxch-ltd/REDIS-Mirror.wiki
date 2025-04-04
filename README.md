@@ -108,8 +108,8 @@ The Redis Mirror Community Edition focuses on:
 2. Stream-writeable replica configuration with special ACL rules
 3. Simplified deployment architecture
 
-For more details on the Community Edition features and limitations, see the [Model Comparison](Models/Model-Comparison.md) document.
+For more details on the Community Edition features and limitations, see the [Model Comparison](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Models-Model-Comparison) document.
 
 ## Contact
 
-If you encounter any issues with the documentation or have questions about Redis Mirror Community Edition, please refer to the [FAQ](Appendix/FAQ.md) or contact the Redis Mirror team.
+If you encounter any issues with the documentation or have questions about Redis Mirror Community Edition, please refer to the [FAQ](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Appendix-FAQ) or contact the Redis Mirror team.

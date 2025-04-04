@@ -328,6 +328,6 @@ sequenceDiagram
 ---
 
 **Next:**
-- [Settlement Process](Settlement-Process.md) - Detailed information about the settlement process
-- [Integration Flows](../Integration/Integration-Flows.md) - Comprehensive guide to integration flows
-- [Redis Keys](../Reference/Redis-Keys.md) - Reference for Redis key patterns
+- [Settlement Process](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Settlement-Process) - Detailed information about the settlement process
+- [Integration Flows](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Integration-Flows) - Comprehensive guide to integration flows
+- [Redis Keys](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-Redis-Keys) - Reference for Redis key patterns

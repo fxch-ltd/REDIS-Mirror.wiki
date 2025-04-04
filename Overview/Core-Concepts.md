@@ -275,6 +275,6 @@ Understanding these concepts provides the foundation for implementing and workin
 ---
 
 **Next:**
-- [Business Benefits](Business-Benefits.md) - Explore the business advantages of Redis Mirror
-- [1:1 Off-Exchange Model](../Models/1-1-Off-Exchange-Model.md) - Learn about the basic implementation model
-- [FXCH Leveraged Model](../Models/FXCH-Leveraged-Model.md) - Explore the advanced implementation model
+- [Business Benefits](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Overview-Business-Benefits) - Explore the business advantages of Redis Mirror
+- [1:1 Off-Exchange Model](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Models/1-1-Off-Exchange-Model) - Learn about the basic implementation model
+- [FXCH Leveraged Model](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Models/FXCH-Leveraged-Model) - Explore the advanced implementation model

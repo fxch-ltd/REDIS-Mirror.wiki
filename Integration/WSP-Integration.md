@@ -595,5 +595,5 @@ By following this guide, WSPs can implement a robust integration with the Redis 
 ---
 
 **Next:**
-- [Architecture](Architecture.md) - Learn about the overall system architecture
-- [Redis Configuration](Redis-Configuration.md) - Learn about Redis setup requirements
+- [Architecture](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Architecture) - Learn about the overall system architecture
+- [Redis Configuration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-Redis-Configuration) - Learn about Redis setup requirements

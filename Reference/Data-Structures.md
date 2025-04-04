@@ -596,5 +596,5 @@ These data structures are stored in Redis using a standardized key naming conven
 ---
 
 **Next:**
-- [API Reference](API-Reference.md) - API reference for Redis Mirror
-- [Redis Keys](Redis-Keys.md) - Documentation of Redis key standards
+- [API Reference](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-API-Reference) - API reference for Redis Mirror
+- [Redis Keys](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-Redis-Keys) - Documentation of Redis key standards

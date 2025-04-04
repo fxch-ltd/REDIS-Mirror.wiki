@@ -603,5 +603,5 @@ By following these configuration guidelines, you can ensure a reliable, secure, 
 ---
 
 **Next:**
-- [Exchange Integration](Exchange-Integration.md) - Step-by-step integration guide for exchanges
-- [WSP Integration](WSP-Integration.md) - Step-by-step integration guide for WSPs
+- [Exchange Integration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-Exchange-Integration) - Step-by-step integration guide for exchanges
+- [WSP Integration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-WSP-Integration) - Step-by-step integration guide for WSPs

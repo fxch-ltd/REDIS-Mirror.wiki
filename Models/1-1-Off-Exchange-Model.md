@@ -315,4 +315,4 @@ The 1:1 Off-Exchange Non-Custodial Pledge Model provides a straightforward imple
 ---
 
 **Next:**
-- [Integration Guide](../Integration/Architecture.md) - Learn how to integrate with Redis Mirror
+- [Integration Guide](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Integration/Architecture) - Learn how to integrate with Redis Mirror

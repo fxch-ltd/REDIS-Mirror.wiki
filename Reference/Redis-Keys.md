@@ -532,6 +532,6 @@ Track key metrics for Redis Mirror operations:
 ---
 
 **Next:**
-- [Data Structures](Data-Structures.md) - Detailed information about Redis data structures used
-- [API Reference](API-Reference.md) - API documentation for Redis Mirror
-- [Credit Management](../Workflow/Credit-Management.md) - Detailed information about credit management processes
+- [Data Structures](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-Data-Structures) - Detailed information about Redis data structures used
+- [API Reference](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-API-Reference) - API documentation for Redis Mirror
+- [Credit Management](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Workflow/Credit-Management) - Detailed information about credit management processes

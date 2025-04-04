@@ -227,5 +227,5 @@ By standardizing off-exchange integration, Redis Mirror creates a more efficient
 ---
 
 **Next:**
-- [Implementation Models](../Models/Model-Comparison.md) - Compare different implementation approaches
-- [Integration Guide](../Integration/Architecture.md) - Learn how to integrate with Redis Mirror
+- [Implementation Models](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Models/Model-Comparison) - Compare different implementation approaches
+- [Integration Guide](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Integration/Architecture) - Learn how to integrate with Redis Mirror
