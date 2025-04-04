@@ -177,6 +177,20 @@ sequenceDiagram
 ## Automatic CI Decrease During Settlement
 
 During the settlement process, assets deposited into the Master Funding account automatically reduce the Credit Inventory:
+
+```mermaid
+flowchart TD
+    DEPOSIT[Asset Deposit to Master Funding] -->|"Trigger"| CHECK{CI exists for this asset?}
+    CHECK -->|"Yes"| COMPARE{Deposit amount > CI?}
+    CHECK -->|"No"| MAINTAIN[Maintain deposit in Master Funding]
+    
+    COMPARE -->|"No"| REDUCE[Reduce CI by deposit amount]
+    COMPARE -->|"Yes"| REDUCEALL[Reduce CI to zero]
+    REDUCEALL -->|"Remaining Amount"| MAINTAIN
+    
+    REDUCE -->|"Complete"| SETTLED[Mark CI as updated]
+```
+
 ## Settlement Reply Flow
 
 The settlement reply mechanism enables the Exchange to provide acknowledgment and status information back to the WSP regarding settlement requests.
@@ -220,22 +234,6 @@ sequenceDiagram
    - Track settlement success rates
    - Alert on settlement failures or significant discrepancies
 
-### Example Settlement Reply Flow
-
-```mermaid
-```mermaid
-flowchart TD
-    DEPOSIT[Asset Deposit to Master Funding] -->|"Trigger"| CHECK{CI exists for this asset?}
-    CHECK -->|"Yes"| COMPARE{Deposit amount > CI?}
-    CHECK -->|"No"| MAINTAIN[Maintain deposit in Master Funding]
-    
-    COMPARE -->|"No"| REDUCE[Reduce CI by deposit amount]
-    COMPARE -->|"Yes"| REDUCEALL[Reduce CI to zero]
-    REDUCEALL -->|"Remaining Amount"| MAINTAIN
-    
-    REDUCE -->|"Complete"| SETTLED[Mark CI as updated]
-```
-
 ### Example Settlement Flow
 
 1. Exchange accepted a Credit Request User made for 10 BTC:
@@ -250,7 +248,7 @@ flowchart TD
 
 ## Event Handling Flow
 
-Redis Mirror uses Redis Pub/Sub and Streams for event handling, enabling real-time communication between components.
+Redis Mirror uses Redis Streams for event handling, enabling real-time communication between components.
 
 ```mermaid
 sequenceDiagram

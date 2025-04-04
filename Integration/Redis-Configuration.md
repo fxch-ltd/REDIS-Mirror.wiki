@@ -62,7 +62,6 @@ appendfsync everysec
 
 # Redis Mirror specific settings
 notify-keyspace-events KEA
-client-output-buffer-limit pubsub 64mb 16mb 60
 ```
 
 ### Stream-Writeable Replica Configuration
@@ -88,7 +87,6 @@ appendfsync everysec
 
 # Redis Mirror specific settings
 notify-keyspace-events KEA
-client-output-buffer-limit pubsub 64mb 16mb 60
 ```
 
 The critical setting here is `replica-read-only no`, which allows the replica to accept writes. However, this is controlled by ACL rules to ensure security.
@@ -215,18 +213,23 @@ XINFO GROUPS stream_name
 XINFO CONSUMERS stream_name group_name
 ```
 
-## Pub/Sub Configuration
+### Advanced Stream Configuration
 
-Redis Mirror also uses Pub/Sub for some communications. Configure appropriate output buffer limits:
+Redis Mirror relies heavily on streams for communication. Here are additional configuration options for optimizing stream performance:
 
 ```
-client-output-buffer-limit pubsub 128mb 32mb 60
-```
+# Client output buffer limits for stream consumers
+client-output-buffer-limit normal 0 0 0
 
-This configuration sets:
-- Hard limit: 128MB
-- Soft limit: 32MB
-- Soft limit time: 60 seconds
+# Optimize memory usage for streams
+activedefrag yes
+active-defrag-ignore-bytes 100mb
+active-defrag-threshold-lower 10
+active-defrag-threshold-upper 30
+
+# Stream processing performance
+io-threads 4  # For Redis 6+ to improve I/O performance
+```
 
 ## Security Configuration
 

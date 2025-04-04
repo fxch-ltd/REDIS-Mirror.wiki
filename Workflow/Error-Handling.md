@@ -238,54 +238,83 @@ stateDiagram-v2
 
 #### Implementing Circuit Breakers
 
-```java
-// Circuit breaker implementation example
-public class CircuitBreaker {
-    private enum State { CLOSED, OPEN, HALF_OPEN }
+```python
+# Circuit breaker implementation example
+class CircuitBreaker:
+    """
+    Circuit breaker implementation to prevent cascading failures.
+    """
     
-    private State state = State.CLOSED;
-    private int failureCount = 0;
-    private int failureThreshold = 5;
-    private long openTimestamp = 0;
-    private long resetTimeout = 60000; // 60 seconds
+    # Circuit breaker states
+    CLOSED = 'closed'
+    OPEN = 'open'
+    HALF_OPEN = 'half_open'
     
-    public synchronized <T> T execute(Supplier<T> operation) throws CircuitBreakerException {
-        if (state == State.OPEN) {
-            if (System.currentTimeMillis() - openTimestamp > resetTimeout) {
-                state = State.HALF_OPEN;
-            } else {
-                throw new CircuitBreakerException("Circuit breaker is open");
-            }
-        }
+    def __init__(self, failure_threshold=5, reset_timeout=60):
+        """
+        Initialize the circuit breaker.
         
-        try {
-            T result = operation.get();
-            
-            if (state == State.HALF_OPEN) {
-                reset();
-            }
-            
-            return result;
-        } catch (Exception e) {
-            recordFailure();
-            throw e;
-        }
-    }
+        Args:
+            failure_threshold: Number of failures before opening the circuit
+            reset_timeout: Seconds to wait before attempting to close the circuit
+        """
+        self.state = self.CLOSED
+        self.failure_count = 0
+        self.failure_threshold = failure_threshold
+        self.reset_timeout = reset_timeout  # seconds
+        self.open_timestamp = 0
     
-    private synchronized void recordFailure() {
-        failureCount++;
+    def execute(self, func, *args, **kwargs):
+        """
+        Execute a function with circuit breaker protection.
         
-        if (state == State.HALF_OPEN || failureCount >= failureThreshold) {
-            state = State.OPEN;
-            openTimestamp = System.currentTimeMillis();
-        }
-    }
+        Args:
+            func: Function to execute
+            *args: Arguments to pass to the function
+            **kwargs: Keyword arguments to pass to the function
+            
+        Returns:
+            Result of the function
+            
+        Raises:
+            CircuitBreakerError: If the circuit is open
+            Exception: Any exception raised by the function
+        """
+        if self.state == self.OPEN:
+            if time.time() - self.open_timestamp > self.reset_timeout:
+                self.state = self.HALF_OPEN
+            else:
+                raise CircuitBreakerError("Circuit breaker is open")
+        
+        try:
+            result = func(*args, **kwargs)
+            
+            # If the call succeeded and the circuit was half-open, reset it
+            if self.state == self.HALF_OPEN:
+                self.reset()
+                
+            return result
+        except Exception as e:
+            self._record_failure()
+            raise e
     
-    private synchronized void reset() {
-        state = State.CLOSED;
-        failureCount = 0;
-    }
-}
+    def _record_failure(self):
+        """Record a failure and potentially open the circuit."""
+        self.failure_count += 1
+        
+        if self.state == self.HALF_OPEN or self.failure_count >= self.failure_threshold:
+            self.state = self.OPEN
+            self.open_timestamp = time.time()
+    
+    def reset(self):
+        """Reset the circuit breaker to closed state."""
+        self.state = self.CLOSED
+        self.failure_count = 0
+
+
+class CircuitBreakerError(Exception):
+    """Exception raised when a circuit breaker is open."""
+    pass
 ```
 
 ### Retry Mechanism
@@ -306,41 +335,59 @@ flowchart TD
 
 #### Implementing Retry Logic
 
-```java
-// Retry logic implementation example
-public class RetryExecutor {
-    private int maxRetries = 3;
-    private long initialBackoff = 1000; // 1 second
+```python
+# Retry logic implementation example
+import time
+import logging
+from functools import wraps
+
+logger = logging.getLogger(__name__)
+
+def retry(max_retries=3, initial_backoff=1.0, backoff_multiplier=2.0, retryable_exceptions=(Exception,)):
+    """
+    Decorator for retrying operations with exponential backoff.
     
-    public <T> T executeWithRetry(Supplier<T> operation) throws Exception {
-        int retryCount = 0;
-        long backoff = initialBackoff;
+    Args:
+        max_retries: Maximum number of retry attempts
+        initial_backoff: Initial backoff time in seconds
+        backoff_multiplier: Multiplier for backoff time after each retry
+        retryable_exceptions: Tuple of exceptions that should trigger a retry
         
-        while (true) {
-            try {
-                return operation.get();
-            } catch (Exception e) {
-                retryCount++;
-                
-                if (retryCount >= maxRetries || !isRetryable(e)) {
-                    throw e;
-                }
-                
-                // Log retry attempt
-                logger.warn("Retry attempt {} after error: {}", retryCount, e.getMessage());
-                
-                // Wait with exponential backoff
-                Thread.sleep(backoff);
-                backoff *= 2; // Exponential backoff
-            }
-        }
-    }
+    Returns:
+        Decorated function
+    """
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            retries = 0
+            backoff = initial_backoff
+            
+            while True:
+                try:
+                    return func(*args, **kwargs)
+                except retryable_exceptions as e:
+                    retries += 1
+                    
+                    if retries >= max_retries:
+                        logger.error(f"Max retries ({max_retries}) exceeded for {func.__name__}: {e}")
+                        raise
+                    
+                    logger.warning(f"Retry {retries}/{max_retries} for {func.__name__} after error: {e}")
+                    
+                    # Wait with exponential backoff
+                    time.sleep(backoff)
+                    backoff *= backoff_multiplier
+        
+        return wrapper
     
-    private boolean isRetryable(Exception e) {
-        // Determine if exception is retryable
-        return e instanceof IOException || e instanceof TimeoutException;
-    }
-}
+    return decorator
+
+# Example usage
+@retry(max_retries=3, retryable_exceptions=(ConnectionError, TimeoutError))
+def connect_to_redis(host, port, password):
+    """Connect to Redis with retry logic."""
+    import redis
+    return redis.Redis(host=host, port=port, password=password)
 ```
 
 ### Dead Letter Queue
@@ -362,33 +409,95 @@ flowchart TD
 
 #### Implementing Dead Letter Queue
 
-```java
-// Dead letter queue implementation example
-public class DeadLetterQueue {
-    private final Queue<FailedOperation> queue = new ConcurrentLinkedQueue<>();
+```python
+# Dead letter queue implementation example
+import json
+import time
+import threading
+import logging
+from queue import Queue
+
+logger = logging.getLogger(__name__)
+
+class DeadLetterQueue:
+    """
+    Dead letter queue for handling failed operations.
+    """
     
-    public void addFailedOperation(FailedOperation operation) {
-        queue.add(operation);
-        logger.warn("Added failed operation to DLQ: {}", operation);
-    }
+    def __init__(self, redis_client, dlq_key="mirror:dlq"):
+        """
+        Initialize the dead letter queue.
+        
+        Args:
+            redis_client: Redis client
+            dlq_key: Redis key for the dead letter queue
+        """
+        self.redis_client = redis_client
+        self.dlq_key = dlq_key
     
-    public void processDeadLetterQueue() {
-        FailedOperation operation;
-        while ((operation = queue.poll()) != null) {
-            try {
-                // Attempt to process the failed operation
-                operation.retry();
-                logger.info("Successfully processed failed operation: {}", operation);
-            } catch (Exception e) {
-                // If still failing, log and potentially re-queue
-                logger.error("Failed to process operation from DLQ: {}", operation, e);
-                if (operation.shouldRetry()) {
-                    queue.add(operation);
-                }
-            }
+    def add_failed_operation(self, operation_type, operation_data, error=None):
+        """
+        Add a failed operation to the dead letter queue.
+        
+        Args:
+            operation_type: Type of operation (e.g., "pledge", "settlement")
+            operation_data: Data associated with the operation
+            error: Error information (optional)
+        """
+        entry = {
+            "operation_type": operation_type,
+            "operation_data": operation_data,
+            "timestamp": int(time.time()),
+            "error": str(error) if error else None
         }
-    }
-}
+        
+        # Add to Redis list
+        self.redis_client.lpush(self.dlq_key, json.dumps(entry))
+        logger.warning(f"Added failed {operation_type} operation to DLQ: {operation_data}")
+    
+    def process_dead_letter_queue(self, processor_func, batch_size=10):
+        """
+        Process items in the dead letter queue.
+        
+        Args:
+            processor_func: Function to process each item
+            batch_size: Number of items to process in each batch
+        """
+        while True:
+            # Get items from the queue (move to processing list)
+            processing_key = f"{self.dlq_key}:processing"
+            pipe = self.redis_client.pipeline()
+            
+            # Atomic operation to move items from DLQ to processing list
+            pipe.lrange(self.dlq_key, -batch_size, -1)
+            pipe.ltrim(self.dlq_key, 0, -batch_size - 1)
+            pipe.lpush(processing_key, *pipe.lrange(self.dlq_key, -batch_size, -1))
+            
+            results = pipe.execute()
+            items = results[0]
+            
+            if not items:
+                logger.info("No items in dead letter queue")
+                break
+            
+            # Process each item
+            for item_json in items:
+                try:
+                    item = json.loads(item_json)
+                    success = processor_func(item)
+                    
+                    if success:
+                        # Remove from processing list
+                        self.redis_client.lrem(processing_key, 1, item_json)
+                        logger.info(f"Successfully processed DLQ item: {item['operation_type']}")
+                    else:
+                        # Put back in DLQ
+                        self.redis_client.lpush(self.dlq_key, item_json)
+                        self.redis_client.lrem(processing_key, 1, item_json)
+                        logger.warning(f"Failed to process DLQ item: {item['operation_type']}")
+                except Exception as e:
+                    logger.error(f"Error processing DLQ item: {e}")
+                    # Leave in processing list for manual intervention
 ```
 
 ## Error Logging and Monitoring
@@ -421,39 +530,90 @@ Structured logging provides consistent, machine-readable log entries that can be
 
 #### Implementing Structured Logging
 
-```java
-// Structured logging implementation example
-public class StructuredLogger {
-    private final ObjectMapper mapper = new ObjectMapper();
-    private final Logger logger = LoggerFactory.getLogger(StructuredLogger.class);
+```python
+# Structured logging implementation example
+import json
+import logging
+import time
+import uuid
+import traceback
+from datetime import datetime
+
+class StructuredLogger:
+    """
+    Logger that produces structured JSON logs.
+    """
     
-    public void logError(String message, Throwable error, Map<String, Object> context) {
-        Map<String, Object> logEntry = new HashMap<>();
-        logEntry.put("timestamp", Instant.now().toString());
-        logEntry.put("level", "ERROR");
-        logEntry.put("service", "redis-mirror");
-        logEntry.put("message", message);
+    def __init__(self, service_name="redis-mirror"):
+        """
+        Initialize the structured logger.
         
-        Map<String, Object> errorMap = new HashMap<>();
-        errorMap.put("type", error.getClass().getSimpleName());
-        errorMap.put("message", error.getMessage());
-        logEntry.put("error", errorMap);
+        Args:
+            service_name: Name of the service
+        """
+        self.service_name = service_name
+        self.logger = logging.getLogger(service_name)
         
-        logEntry.put("context", context);
-        logEntry.put("traceId", getTraceId());
-        
-        try {
-            logger.error(mapper.writeValueAsString(logEntry));
-        } catch (JsonProcessingException e) {
-            logger.error("Error logging: " + message, error);
+        # Configure handler if not already configured
+        if not self.logger.handlers:
+            handler = logging.StreamHandler()
+            self.logger.addHandler(handler)
+            self.logger.setLevel(logging.INFO)
+    
+    def _get_trace_id(self):
+        """Get the current trace ID or generate a new one."""
+        # In a real implementation, this would get the trace ID from the current context
+        # For simplicity, we'll generate a new one
+        return str(uuid.uuid4())
+    
+    def _format_log_entry(self, level, message, error=None, component=None, context=None):
+        """Format a log entry as a JSON object."""
+        entry = {
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "level": level,
+            "service": self.service_name,
+            "message": message,
+            "traceId": self._get_trace_id()
         }
-    }
+        
+        if component:
+            entry["component"] = component
+            
+        if error:
+            entry["error"] = {
+                "type": error.__class__.__name__,
+                "message": str(error),
+                "stacktrace": traceback.format_exc()
+            }
+            
+            # Add error code if available
+            if hasattr(error, "code"):
+                entry["error"]["code"] = error.code
+                
+        if context:
+            entry["context"] = context
+            
+        return json.dumps(entry)
     
-    private String getTraceId() {
-        // Get trace ID from current thread context
-        return MDC.get("traceId");
-    }
-}
+    def info(self, message, component=None, context=None):
+        """Log an info message."""
+        log_entry = self._format_log_entry("INFO", message, component=component, context=context)
+        self.logger.info(log_entry)
+    
+    def warning(self, message, component=None, context=None):
+        """Log a warning message."""
+        log_entry = self._format_log_entry("WARNING", message, component=component, context=context)
+        self.logger.warning(log_entry)
+    
+    def error(self, message, error=None, component=None, context=None):
+        """Log an error message."""
+        log_entry = self._format_log_entry("ERROR", message, error=error, component=component, context=context)
+        self.logger.error(log_entry)
+    
+    def critical(self, message, error=None, component=None, context=None):
+        """Log a critical message."""
+        log_entry = self._format_log_entry("CRITICAL", message, error=error, component=component, context=context)
+        self.logger.critical(log_entry)
 ```
 
 ### Monitoring and Alerting

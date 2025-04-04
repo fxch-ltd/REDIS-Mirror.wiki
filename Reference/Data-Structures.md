@@ -482,55 +482,58 @@ The following validation rules should be applied:
 
 ### Validation Example
 
-```java
-// Pledge validation example
-public void validatePledge(Pledge pledge) {
-    // Check required fields
-    if (pledge.getId() == null || pledge.getId().isEmpty()) {
-        throw new ValidationException("Pledge ID is required");
-    }
+```python
+# Pledge validation example
+class ValidationException(Exception):
+    pass
+
+def validate_pledge(pledge):
+    """
+    Validate a pledge object before storing it in Redis.
     
-    if (pledge.getUserId() == null || pledge.getUserId().isEmpty()) {
-        throw new ValidationException("User ID is required");
-    }
+    Args:
+        pledge: Dictionary containing pledge data
+        
+    Raises:
+        ValidationException: If the pledge data is invalid
+    """
+    # Check required fields
+    if not pledge.get('id'):
+        raise ValidationException("Pledge ID is required")
     
-    if (pledge.getCustodianId() == null || pledge.getCustodianId().isEmpty()) {
-        throw new ValidationException("Custodian ID is required");
-    }
+    if not pledge.get('user_id'):
+        raise ValidationException("User ID is required")
     
-    if (pledge.getAssetId() == null || pledge.getAssetId().isEmpty()) {
-        throw new ValidationException("Asset ID is required");
-    }
+    if not pledge.get('custodian_id'):
+        raise ValidationException("Custodian ID is required")
     
-    if (pledge.getAmount() == null) {
-        throw new ValidationException("Amount is required");
-    }
+    if not pledge.get('asset_id'):
+        raise ValidationException("Asset ID is required")
     
-    if (pledge.getStatus() == null || pledge.getStatus().isEmpty()) {
-        throw new ValidationException("Status is required");
-    }
+    if pledge.get('amount') is None:
+        raise ValidationException("Amount is required")
     
-    // Check enumerations
-    if (!Arrays.asList("pending", "confirmed", "rejected", "settled").contains(pledge.getStatus())) {
-        throw new ValidationException("Invalid status: " + pledge.getStatus());
-    }
+    if not pledge.get('status'):
+        raise ValidationException("Status is required")
     
-    // Check decimal values
-    try {
-        new BigDecimal(pledge.getAmount());
-    } catch (NumberFormatException e) {
-        throw new ValidationException("Invalid amount: " + pledge.getAmount());
-    }
+    # Check enumerations
+    valid_statuses = ["pending", "confirmed", "rejected", "settled"]
+    if pledge['status'] not in valid_statuses:
+        raise ValidationException(f"Invalid status: {pledge['status']}")
     
-    // Check timestamps
-    if (pledge.getCreatedAt() <= 0) {
-        throw new ValidationException("Invalid created timestamp");
-    }
+    # Check decimal values
+    try:
+        from decimal import Decimal
+        Decimal(pledge['amount'])
+    except (ValueError, TypeError):
+        raise ValidationException(f"Invalid amount: {pledge['amount']}")
     
-    if (pledge.getUpdatedAt() != null && pledge.getUpdatedAt() <= 0) {
-        throw new ValidationException("Invalid updated timestamp");
-    }
-}
+    # Check timestamps
+    if not pledge.get('created_at') or int(pledge['created_at']) <= 0:
+        raise ValidationException("Invalid created timestamp")
+    
+    if pledge.get('updated_at') and int(pledge['updated_at']) <= 0:
+        raise ValidationException("Invalid updated timestamp")
 ```
 
 ## Data Migration
@@ -548,37 +551,50 @@ The following migration strategies can be used:
 
 ### Migration Example
 
-```java
-// In-place migration example
-public Pledge getPledge(String id) {
-    // Get pledge from Redis
-    Map<String, String> pledgeData = jedis.hgetAll("pledge:" + id);
+```python
+# In-place migration example
+def get_pledge(redis_client, pledge_id):
+    """
+    Get a pledge from Redis, migrating it to the new format if necessary.
     
-    // Check if pledge needs migration
-    if (!pledgeData.containsKey("custodian_id") && pledgeData.containsKey("wsp_id")) {
-        // Migrate from old format (wsp_id) to new format (custodian_id)
-        pledgeData.put("custodian_id", pledgeData.get("wsp_id"));
+    Args:
+        redis_client: Redis client
+        pledge_id: ID of the pledge to get
         
-        // Update pledge in Redis
-        jedis.hmset("pledge:" + id, pledgeData);
+    Returns:
+        Dictionary containing pledge data
+    """
+    # Get pledge from Redis
+    pledge_key = f"pledge:{pledge_id}"
+    pledge_data = redis_client.hgetall(pledge_key)
+    
+    # Convert bytes to strings if needed
+    if isinstance(next(iter(pledge_data.keys()), b''), bytes):
+        pledge_data = {k.decode('utf-8'): v.decode('utf-8') for k, v in pledge_data.items()}
+    
+    # Check if pledge needs migration
+    if 'wsp_id' in pledge_data and 'custodian_id' not in pledge_data:
+        # Migrate from old format (wsp_id) to new format (custodian_id)
+        pledge_data['custodian_id'] = pledge_data['wsp_id']
+        
+        # Update pledge in Redis
+        redis_client.hmset(pledge_key, {'custodian_id': pledge_data['custodian_id']})
+    
+    # Convert to pledge object
+    pledge = {
+        'id': pledge_id,
+        'user_id': pledge_data.get('user_id'),
+        'custodian_id': pledge_data.get('custodian_id'),
+        'asset_id': pledge_data.get('asset_id'),
+        'amount': pledge_data.get('amount'),
+        'status': pledge_data.get('status'),
+        'created_at': int(pledge_data.get('created_at', 0))
     }
     
-    // Convert to Pledge object
-    Pledge pledge = new Pledge();
-    pledge.setId(id);
-    pledge.setUserId(pledgeData.get("user_id"));
-    pledge.setCustodianId(pledgeData.get("custodian_id"));
-    pledge.setAssetId(pledgeData.get("asset_id"));
-    pledge.setAmount(pledgeData.get("amount"));
-    pledge.setStatus(pledgeData.get("status"));
-    pledge.setCreatedAt(Long.parseLong(pledgeData.get("created_at")));
+    if 'updated_at' in pledge_data:
+        pledge['updated_at'] = int(pledge_data['updated_at'])
     
-    if (pledgeData.containsKey("updated_at")) {
-        pledge.setUpdatedAt(Long.parseLong(pledgeData.get("updated_at")));
-    }
-    
-    return pledge;
-}
+    return pledge
 ```
 
 ## Summary

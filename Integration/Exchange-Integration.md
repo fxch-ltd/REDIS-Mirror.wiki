@@ -38,34 +38,6 @@ flowchart TD
 
 First, establish a connection to the Redis infrastructure. Below are examples in different programming languages:
 
-#### Java Example
-
-```java
-// Redis client setup using Jedis
-import redis.clients.jedis.*;
-
-public class RedisMirrorClient {
-    private JedisPool jedisPool;
-    
-    public RedisMirrorClient(String host, int port, String password) {
-        JedisPoolConfig poolConfig = new JedisPoolConfig();
-        poolConfig.setMaxTotal(128);
-        poolConfig.setMaxIdle(32);
-        poolConfig.setMinIdle(8);
-        
-        this.jedisPool = new JedisPool(poolConfig, host, port, 2000, password);
-    }
-    
-    public Jedis getConnection() {
-        return jedisPool.getResource();
-    }
-    
-    public void close() {
-        jedisPool.close();
-    }
-}
-```
-
 #### Python Example
 
 ```python
@@ -98,6 +70,48 @@ class RedisMirrorClient:
         return self.redis
 ```
 
+#### Go Example
+
+```go
+// Redis client setup using go-redis
+package redis
+
+import (
+    "github.com/go-redis/redis/v8"
+    "context"
+    "time"
+)
+
+type RedisMirrorClient struct {
+    client *redis.Client
+    ctx    context.Context
+}
+
+func NewRedisMirrorClient(host string, port int, password string) *RedisMirrorClient {
+    ctx := context.Background()
+    
+    client := redis.NewClient(&redis.Options{
+        Addr:         fmt.Sprintf("%s:%d", host, port),
+        Password:     password,
+        DB:           0,
+        DialTimeout:  10 * time.Second,
+        ReadTimeout:  5 * time.Second,
+        WriteTimeout: 5 * time.Second,
+        PoolSize:     10,
+        MinIdleConns: 5,
+    })
+    
+    return &RedisMirrorClient{
+        client: client,
+        ctx:    ctx,
+    }
+}
+
+func (c *RedisMirrorClient) GetConnection() *redis.Client {
+    return c.client
+}
+```
+
 ### Step 2: Implement Redis Adapter
 
 The Redis Adapter is responsible for handling communication with the Redis layer:
@@ -105,95 +119,148 @@ The Redis Adapter is responsible for handling communication with the Redis layer
 ```mermaid
 flowchart LR
     subgraph "Redis Adapter"
-        SUB[Subscription Handler]
-        PUB[Publication Handler]
+        STREAM_READER[Stream Reader]
+        STREAM_WRITER[Stream Writer]
         PROC[Event Processor]
     end
     
-    REDIS[Redis] -->|"Events"| SUB
-    SUB -->|"Process"| PROC
+    REDIS[Redis] -->|"Stream Events"| STREAM_READER
+    STREAM_READER -->|"Process"| PROC
     PROC -->|"Actions"| EXCHANGE[Exchange Systems]
     EXCHANGE -->|"Responses"| PROC
-    PROC -->|"Publish"| PUB
-    PUB -->|"Events"| REDIS
+    PROC -->|"Publish"| STREAM_WRITER
+    STREAM_WRITER -->|"Stream Events"| REDIS
 ```
 
 *Figure 2: Redis Adapter architecture*
 
-#### Java Implementation Example
+#### Python Implementation Example
 
-```java
-// Redis Adapter implementation
-public class RedisAdapter {
-    private final RedisMirrorClient redisClient;
-    private final CreditManager creditManager;
-    private final ExecutorService executorService;
-    
-    public RedisAdapter(RedisMirrorClient redisClient, CreditManager creditManager) {
-        this.redisClient = redisClient;
-        this.creditManager = creditManager;
-        this.executorService = Executors.newFixedThreadPool(10);
-    }
-    
-    public void start() {
-        // Start subscription thread
-        executorService.submit(this::subscribeToEvents);
-    }
-    
-    private void subscribeToEvents() {
-        try (Jedis jedis = redisClient.getConnection()) {
-            jedis.subscribe(new JedisPubSub() {
-                @Override
-                public void onMessage(String channel, String message) {
-                    processEvent(channel, message);
-                }
-            }, "custodian:*:pledge", "custodian:*:settlement");
-        }
-    }
-    
-    private void processEvent(String channel, String message) {
-        try {
-            JsonNode eventData = new ObjectMapper().readTree(message);
-            
-            if (channel.contains(":pledge")) {
-                processPledgeEvent(eventData);
-            } else if (channel.contains(":settlement")) {
-                processSettlementEvent(eventData);
-            }
-        } catch (Exception e) {
-            logger.error("Error processing event", e);
-        }
-    }
-    
-    private void processPledgeEvent(JsonNode eventData) {
-        String custodianId = eventData.get("custodianId").asText();
-        String userId = eventData.get("userId").asText();
-        String assetId = eventData.get("assetId").asText();
-        BigDecimal amount = new BigDecimal(eventData.get("amount").asText());
+```python
+# Redis Adapter implementation
+import json
+import threading
+import time
+from decimal import Decimal
+
+class RedisAdapter:
+    def __init__(self, redis_client, credit_manager):
+        self.redis_client = redis_client
+        self.credit_manager = credit_manager
+        self.running = False
+        self.consumer_name = f"exchange-{int(time.time())}"
         
-        // Process pledge through credit manager
-        boolean success = creditManager.processPledge(custodianId, userId, assetId, amount);
+    def start(self):
+        """Start the Redis adapter."""
+        self.running = True
+        # Start stream reader thread
+        self.reader_thread = threading.Thread(target=self._read_streams)
+        self.reader_thread.daemon = True
+        self.reader_thread.start()
         
-        // Publish response
-        publishResponse(custodianId, userId, "pledge_response", success);
-    }
+    def stop(self):
+        """Stop the Redis adapter."""
+        self.running = False
+        self.reader_thread.join(timeout=5.0)
+        
+    def _read_streams(self):
+        """Read from Redis streams."""
+        # Create consumer group if it doesn't exist
+        stream_name = "mirror:credit:request"
+        group_name = "exchange-group"
+        
+        try:
+            self.redis_client.xgroup_create(stream_name, group_name, id='0', mkstream=True)
+        except redis.exceptions.ResponseError as e:
+            # Group already exists
+            if "BUSYGROUP" not in str(e):
+                raise
+        
+        while self.running:
+            try:
+                # Read from stream as a consumer group
+                streams = {stream_name: '>'}  # '>' means only new messages
+                messages = self.redis_client.xreadgroup(
+                    group_name, 
+                    self.consumer_name, 
+                    streams, 
+                    count=10, 
+                    block=2000  # 2 seconds
+                )
+                
+                # Process messages
+                for stream_data in messages:
+                    stream_name = stream_data[0]
+                    for message_id, message_data in stream_data[1]:
+                        self._process_event(stream_name, message_id, message_data)
+                        
+                        # Acknowledge the message
+                        self.redis_client.xack(stream_name, group_name, message_id)
+                        
+            except Exception as e:
+                print(f"Error reading from stream: {e}")
+                time.sleep(1)  # Avoid tight loop on error
     
-    public void publishResponse(String custodianId, String userId, String eventType, boolean success) {
-        try (Jedis jedis = redisClient.getConnection()) {
-            String response = new ObjectMapper().writeValueAsString(Map.of(
-                "custodianId", custodianId,
-                "userId", userId,
-                "eventType", eventType,
-                "success", success,
-                "timestamp", System.currentTimeMillis()
-            ));
-            
-            jedis.publish("exchange:" + custodianId + ":" + eventType, response);
-        } catch (Exception e) {
-            logger.error("Error publishing response", e);
+    def _process_event(self, stream_name, message_id, message_data):
+        """Process an event from a stream."""
+        try:
+            if stream_name == "mirror:credit:request":
+                self._process_credit_request(message_data)
+        except Exception as e:
+            print(f"Error processing event: {e}")
+    
+    def _process_credit_request(self, message_data):
+        """Process a credit request event."""
+        custodian = message_data.get('custodian')
+        request_id = message_data.get('request_id')
+        uid = message_data.get('uid')
+        asset = message_data.get('asset')
+        c_change = message_data.get('c_change')
+        ci = message_data.get('ci')
+        
+        # Convert to appropriate types
+        amount = Decimal(c_change)
+        
+        # Process through credit manager
+        success = self.credit_manager.process_credit_request(
+            custodian=custodian,
+            user_id=uid,
+            asset=asset,
+            amount=amount,
+            ci=Decimal(ci)
+        )
+        
+        # Publish response
+        self.publish_credit_response(
+            custodian=custodian,
+            request_id=request_id,
+            uid=uid,
+            asset=asset,
+            c_change=c_change,
+            ci=ci,
+            status="accepted" if success else "rejected",
+            reject_reason="" if success else "insufficient funds or credit limit exceeded"
+        )
+    
+    def publish_credit_response(self, custodian, request_id, uid, asset, c_change, ci, status, reject_reason):
+        """Publish a credit response to the credit response stream."""
+        response = {
+            "custodian": custodian,
+            "request_id": request_id,
+            "uid": uid,
+            "timestamp": str(int(time.time())),
+            "asset": asset,
+            "c_change": c_change,
+            "ci": ci,
+            "status": status,
+            "reject_reason": reject_reason
         }
-    }
-}
+        
+        # Add to credit response stream
+        self.redis_client.xadd(
+            "mirror:credit:response",
+            response
+        )
 ```
 
 ### Step 3: Implement Credit Manager
@@ -202,7 +269,7 @@ The Credit Manager handles credit inventory and processes pledge requests:
 
 ```mermaid
 flowchart TD
-    ADAPTER[Redis Adapter] -->|"Pledge Request"| CREDIT[Credit Manager]
+    ADAPTER[Redis Adapter] -->|"Credit Request"| CREDIT[Credit Manager]
     CREDIT -->|"Validate"| LIMITS[Credit Limits]
     CREDIT -->|"Record"| INVENTORY[Credit Inventory]
     CREDIT -->|"Update"| ACCOUNT[Account System]
@@ -211,54 +278,62 @@ flowchart TD
 
 *Figure 3: Credit Manager workflow*
 
-#### Java Implementation Example
+#### Python Implementation Example
 
-```java
-// Credit Manager implementation
-public class CreditManager {
-    private final AccountService accountService;
-    private final CreditInventoryRepository inventoryRepository;
-    private final CreditLimitService limitService;
+```python
+# Credit Manager implementation
+from decimal import Decimal
+import time
+
+class CreditManager:
+    def __init__(self, account_service, inventory_repository, limit_service):
+        self.account_service = account_service
+        self.inventory_repository = inventory_repository
+        self.limit_service = limit_service
     
-    public CreditManager(
-        AccountService accountService,
-        CreditInventoryRepository inventoryRepository,
-        CreditLimitService limitService
-    ) {
-        this.accountService = accountService;
-        this.inventoryRepository = inventoryRepository;
-        this.limitService = limitService;
-    }
-    
-    public boolean processPledge(String custodianId, String userId, String assetId, BigDecimal amount) {
-        // Check if pledge is within limits
-        if (!limitService.checkLimit(custodianId, assetId, amount)) {
-            logger.warn("Pledge exceeds limit: {} {} {}", custodianId, assetId, amount);
-            return false;
-        }
+    def process_credit_request(self, custodian, user_id, asset, amount, ci):
+        """
+        Process a credit request.
         
-        try {
-            // Record in credit inventory
-            CreditInventory inventory = new CreditInventory();
-            inventory.setCustodianId(custodianId);
-            inventory.setUserId(userId);
-            inventory.setAssetId(assetId);
-            inventory.setAmount(amount);
-            inventory.setTimestamp(new Date());
+        Args:
+            custodian: Custodian ID
+            user_id: User ID
+            asset: Asset ID
+            amount: Amount to change (positive for increase, negative for decrease)
+            ci: Total CI after change
             
-            inventoryRepository.save(inventory);
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        # Check if request is within limits
+        if not self.limit_service.check_limit(custodian, asset, amount):
+            print(f"Credit request exceeds limit: {custodian} {asset} {amount}")
+            return False
+        
+        try:
+            # Record in credit inventory
+            inventory = {
+                "custodian_id": custodian,
+                "user_id": user_id,
+                "asset_id": asset,
+                "amount": str(amount),
+                "ci": str(ci),
+                "timestamp": str(int(time.time()))
+            }
             
-            // Credit user account
-            accountService.creditAccount(userId, assetId, amount);
+            self.inventory_repository.save(inventory)
             
-            logger.info("Processed pledge: {} {} {} {}", custodianId, userId, assetId, amount);
-            return true;
-        } catch (Exception e) {
-            logger.error("Error processing pledge", e);
-            return false;
-        }
-    }
-}
+            # Credit user account if amount is positive, debit if negative
+            if amount > 0:
+                self.account_service.credit_account(user_id, asset, amount)
+            else:
+                self.account_service.debit_account(user_id, asset, abs(amount))
+            
+            print(f"Processed credit request: {custodian} {user_id} {asset} {amount}")
+            return True
+        except Exception as e:
+            print(f"Error processing credit request: {e}")
+            return False
 ```
 
 ### Step 4: Implement Account Integration
@@ -274,45 +349,101 @@ flowchart TD
 
 *Figure 4: Account integration workflow*
 
-#### Java Implementation Example
+#### Python Implementation Example
 
-```java
-// Account Service integration
-public class AccountService {
-    private final AccountRepository accountRepository;
-    private final LedgerService ledgerService;
-    private final EventPublisher eventPublisher;
+```python
+# Account Service integration
+from decimal import Decimal
+import time
+
+class AccountService:
+    def __init__(self, account_repository, ledger_service, event_publisher):
+        self.account_repository = account_repository
+        self.ledger_service = ledger_service
+        self.event_publisher = event_publisher
     
-    @Transactional
-    public void creditAccount(String userId, String assetId, BigDecimal amount) {
-        // Get or create account
-        Account account = accountRepository.findByUserIdAndAssetId(userId, assetId)
-            .orElseGet(() -> {
-                Account newAccount = new Account();
-                newAccount.setUserId(userId);
-                newAccount.setAssetId(assetId);
-                newAccount.setBalance(BigDecimal.ZERO);
-                return accountRepository.save(newAccount);
-            });
+    def credit_account(self, user_id, asset, amount):
+        """
+        Credit a user account.
         
-        // Update balance
-        account.setBalance(account.getBalance().add(amount));
-        accountRepository.save(account);
+        Args:
+            user_id: User ID
+            asset: Asset ID
+            amount: Amount to credit
+        """
+        # Get or create account
+        account = self.account_repository.find_by_user_id_and_asset(user_id, asset)
+        if not account:
+            account = {
+                "user_id": user_id,
+                "asset": asset,
+                "balance": "0"
+            }
         
-        // Record in ledger
-        LedgerEntry entry = new LedgerEntry();
-        entry.setUserId(userId);
-        entry.setAssetId(assetId);
-        entry.setAmount(amount);
-        entry.setType(LedgerEntryType.CREDIT);
-        entry.setSource("PLEDGE");
-        entry.setTimestamp(new Date());
-        ledgerService.recordEntry(entry);
+        # Update balance
+        current_balance = Decimal(account["balance"])
+        new_balance = current_balance + amount
+        account["balance"] = str(new_balance)
         
-        // Publish event
-        eventPublisher.publishBalanceChange(userId, assetId, amount);
-    }
-}
+        # Save account
+        self.account_repository.save(account)
+        
+        # Record in ledger
+        ledger_entry = {
+            "user_id": user_id,
+            "asset": asset,
+            "amount": str(amount),
+            "type": "CREDIT",
+            "source": "PLEDGE",
+            "timestamp": str(int(time.time()))
+        }
+        self.ledger_service.record_entry(ledger_entry)
+        
+        # Publish event
+        self.event_publisher.publish_balance_change(user_id, asset, amount)
+    
+    def debit_account(self, user_id, asset, amount):
+        """
+        Debit a user account.
+        
+        Args:
+            user_id: User ID
+            asset: Asset ID
+            amount: Amount to debit
+        
+        Raises:
+            InsufficientFundsError: If the account has insufficient funds
+        """
+        # Get account
+        account = self.account_repository.find_by_user_id_and_asset(user_id, asset)
+        if not account:
+            raise InsufficientFundsError(f"Account not found: {user_id} {asset}")
+        
+        # Check balance
+        current_balance = Decimal(account["balance"])
+        if current_balance < amount:
+            raise InsufficientFundsError(f"Insufficient funds: {current_balance} < {amount}")
+        
+        # Update balance
+        new_balance = current_balance - amount
+        account["balance"] = str(new_balance)
+        
+        # Save account
+        self.account_repository.save(account)
+        
+        # Record in ledger
+        ledger_entry = {
+            "user_id": user_id,
+            "asset": asset,
+            "amount": str(-amount),  # Negative for debit
+            "type": "DEBIT",
+            "source": "UNPLEDGE",
+            "timestamp": str(int(time.time()))
+        }
+        self.ledger_service.record_entry(ledger_entry)
+        
+        # Publish event
+        self.event_publisher.publish_balance_change(user_id, asset, -amount)
 ```
 
 ### Step 5: Implement Settlement Process
@@ -326,7 +457,7 @@ sequenceDiagram
     participant WSP
     
     Exchange->>Exchange: Generate settlement report
-    Exchange->>Redis: Publish settlement report
+    Exchange->>Redis: Publish settlement report (XADD)
     Redis->>WSP: Forward settlement report
     
     WSP->>Exchange: Transfer BOUGHT assets
@@ -336,52 +467,89 @@ sequenceDiagram
     Exchange->>Exchange: Decrease Credit Inventory
     Exchange->>Exchange: Mark entries as settled
     
-    Exchange->>Redis: Publish settlement completion
+    Exchange->>Redis: Publish settlement completion (XADD)
     Redis->>WSP: Forward settlement completion
 ```
 
 *Figure 5: Settlement process sequence*
 
-#### Java Implementation Example
+#### Python Implementation Example
 
-```java
-// Settlement Service implementation
-public class SettlementService {
-    private final AccountService accountService;
-    private final CreditManager creditManager;
-    private final LedgerService ledgerService;
-    private final RedisAdapter redisAdapter;
+```python
+# Settlement Service implementation
+import json
+import time
+from collections import defaultdict
+from decimal import Decimal
+
+class SettlementService:
+    def __init__(self, account_service, credit_manager, ledger_service, redis_client):
+        self.account_service = account_service
+        self.credit_manager = credit_manager
+        self.ledger_service = ledger_service
+        self.redis_client = redis_client
     
-    public void generateSettlementReport(String custodianId, Date settlementDate) {
-        // Get all unsettled ledger entries for the custodian
-        List<LedgerEntry> entries = ledgerService.findUnsettledEntriesByCustodianAndDate(
-            custodianId, settlementDate
-        );
+    def generate_settlement_report(self, custodian_id, settlement_date):
+        """
+        Generate a settlement report for a custodian.
         
-        // Group by user and asset
-        Map<String, Map<String, BigDecimal>> netPositions = new HashMap<>();
+        Args:
+            custodian_id: Custodian ID
+            settlement_date: Settlement date (YYYY-MM-DD)
+        """
+        # Get all unsettled ledger entries for the custodian
+        entries = self.ledger_service.find_unsettled_entries_by_custodian_and_date(
+            custodian_id, settlement_date
+        )
         
-        for (LedgerEntry entry : entries) {
-            String userId = entry.getUserId();
-            String assetId = entry.getAssetId();
-            BigDecimal amount = entry.getAmount();
+        # Group by user and asset
+        net_positions = defaultdict(lambda: defaultdict(Decimal))
+        
+        for entry in entries:
+            user_id = entry["user_id"]
+            asset = entry["asset"]
+            amount = Decimal(entry["amount"])
             
-            netPositions
-                .computeIfAbsent(userId, k -> new HashMap<>())
-                .merge(assetId, amount, BigDecimal::add);
+            net_positions[user_id][asset] += amount
+        
+        # Create settlement report
+        report = {
+            "custodian_id": custodian_id,
+            "settlement_date": settlement_date,
+            "timestamp": str(int(time.time())),
+            "positions": {
+                user_id: {
+                    asset: str(amount)
+                    for asset, amount in assets.items()
+                }
+                for user_id, assets in net_positions.items()
+            }
         }
         
-        // Create settlement report
-        SettlementReport report = new SettlementReport();
-        report.setCustodianId(custodianId);
-        report.setSettlementDate(settlementDate);
-        report.setPositions(netPositions);
+        # Publish settlement report to stream
+        self.publish_settlement_report(custodian_id, report)
+    
+    def publish_settlement_report(self, custodian_id, report):
+        """
+        Publish a settlement report to the settlement stream.
         
-        // Publish settlement report
-        String reportJson = new ObjectMapper().writeValueAsString(report);
-        redisAdapter.publishSettlementReport(custodianId, reportJson);
-    }
-}
+        Args:
+            custodian_id: Custodian ID
+            report: Settlement report
+        """
+        # Convert report to string fields for Redis stream
+        stream_data = {
+            "custodian_id": custodian_id,
+            "settlement_date": report["settlement_date"],
+            "timestamp": report["timestamp"],
+            "report": json.dumps(report)
+        }
+        
+        # Add to settlement stream
+        self.redis_client.xadd(
+            f"settlement:{custodian_id}",
+            stream_data
+        )
 ```
 
 ### Step 6: Implement Reconciliation Engine
@@ -406,56 +574,129 @@ flowchart TD
 
 Create comprehensive unit tests for each component:
 
-```java
-// Credit Manager unit test example
-@Test
-public void testProcessPledge_Success() {
-    // Arrange
-    String custodianId = "custodian1";
-    String userId = "user1";
-    String assetId = "BTC";
-    BigDecimal amount = new BigDecimal("1.0");
+```python
+# Credit Manager unit test example
+import unittest
+from unittest.mock import Mock, patch
+from decimal import Decimal
+
+class TestCreditManager(unittest.TestCase):
+    def setUp(self):
+        self.account_service = Mock()
+        self.inventory_repository = Mock()
+        self.limit_service = Mock()
+        self.credit_manager = CreditManager(
+            self.account_service,
+            self.inventory_repository,
+            self.limit_service
+        )
     
-    when(limitService.checkLimit(custodianId, assetId, amount)).thenReturn(true);
-    
-    // Act
-    boolean result = creditManager.processPledge(custodianId, userId, assetId, amount);
-    
-    // Assert
-    assertTrue(result);
-    verify(inventoryRepository).save(any(CreditInventory.class));
-    verify(accountService).creditAccount(userId, assetId, amount);
-}
+    def test_process_credit_request_success(self):
+        # Arrange
+        custodian = "custodian1"
+        user_id = "user1"
+        asset = "BTC"
+        amount = Decimal("1.0")
+        ci = Decimal("1.0")
+        
+        self.limit_service.check_limit.return_value = True
+        
+        # Act
+        result = self.credit_manager.process_credit_request(
+            custodian, user_id, asset, amount, ci
+        )
+        
+        # Assert
+        self.assertTrue(result)
+        self.inventory_repository.save.assert_called_once()
+        self.account_service.credit_account.assert_called_once_with(
+            user_id, asset, amount
+        )
 ```
 
 ### Integration Testing
 
 Test the integration between components:
 
-```java
-// Redis Adapter integration test example
-@Test
-public void testRedisAdapterIntegration() {
-    // Arrange
-    String custodianId = "custodian1";
-    String userId = "user1";
-    String assetId = "BTC";
-    BigDecimal amount = new BigDecimal("1.0");
+```python
+# Redis Adapter integration test example
+import unittest
+import time
+import redis
+import threading
+from unittest.mock import Mock
+
+class TestRedisAdapter(unittest.TestCase):
+    def setUp(self):
+        # Connect to Redis
+        self.redis_client = redis.Redis(
+            host='localhost',
+            port=6379,
+            decode_responses=True
+        )
+        
+        # Clear test streams
+        self.redis_client.delete("mirror:credit:request")
+        self.redis_client.delete("mirror:credit:response")
+        
+        # Create mock credit manager
+        self.credit_manager = Mock()
+        self.credit_manager.process_credit_request.return_value = True
+        
+        # Create Redis adapter
+        self.adapter = RedisAdapter(self.redis_client, self.credit_manager)
+        
+        # Start adapter
+        self.adapter.start()
     
-    String pledgeMessage = String.format(
-        "{\"custodianId\":\"%s\",\"userId\":\"%s\",\"assetId\":\"%s\",\"amount\":\"%s\"}",
-        custodianId, userId, assetId, amount
-    );
+    def tearDown(self):
+        # Stop adapter
+        self.adapter.stop()
     
-    // Act
-    redisTemplate.convertAndSend("custodian:custodian1:pledge", pledgeMessage);
-    
-    // Assert (with appropriate waiting/polling)
-    await().atMost(5, TimeUnit.SECONDS).until(() -> {
-        Optional<Account> account = accountRepository.findByUserIdAndAssetId(userId, assetId);
-        return account.isPresent() && account.get().getBalance().compareTo(amount) == 0;
-    });
-}
+    def test_credit_request_processing(self):
+        # Arrange
+        custodian = "custodian1"
+        request_id = "req123"
+        uid = "user1"
+        asset = "BTC"
+        c_change = "+1.0"
+        ci = "1.0"
+        
+        # Act - Add message to credit request stream
+        self.redis_client.xadd(
+            "mirror:credit:request",
+            {
+                "custodian": custodian,
+                "request_id": request_id,
+                "uid": uid,
+                "timestamp": str(int(time.time())),
+                "asset": asset,
+                "c_change": c_change,
+                "ci": ci
+            }
+        )
+        
+        # Wait for processing
+        time.sleep(1)
+        
+        # Assert - Check credit manager was called
+        self.credit_manager.process_credit_request.assert_called_once()
+        
+        # Check response was published
+        responses = self.redis_client.xread(
+            {"mirror:credit:response": "0-0"},
+            count=1
+        )
+        
+        self.assertEqual(len(responses), 1)
+        self.assertEqual(len(responses[0][1]), 1)
+        
+        response_data = responses[0][1][0][1]
+        self.assertEqual(response_data["custodian"], custodian)
+        self.assertEqual(response_data["request_id"], request_id)
+        self.assertEqual(response_data["uid"], uid)
+        self.assertEqual(response_data["asset"], asset)
+        self.assertEqual(response_data["status"], "accepted")
 ```
 
 ## Operational Considerations
@@ -465,7 +706,7 @@ public void testRedisAdapterIntegration() {
 Implement comprehensive monitoring for the Redis Mirror integration:
 
 1. **Key Metrics to Monitor**:
-   - Pledge request rate and success/failure ratio
+   - Credit request rate and success/failure ratio
    - Settlement request rate and success/failure ratio
    - Credit inventory levels
    - Redis connection pool utilization
@@ -473,7 +714,7 @@ Implement comprehensive monitoring for the Redis Mirror integration:
 
 2. **Alerting**:
    - Settlement reconciliation failures
-   - High pledge rejection rates
+   - High credit request rejection rates
    - Redis connection issues
    - Event processing delays
 
@@ -510,8 +751,8 @@ Ensure secure implementation:
 Use this checklist to ensure a complete implementation:
 
 - [ ] Set up Redis client with proper connection pooling
-- [ ] Implement Redis Adapter for event subscription and publication
-- [ ] Implement Credit Manager for pledge processing
+- [ ] Implement Redis Adapter for stream reading and writing
+- [ ] Implement Credit Manager for credit request processing
 - [ ] Integrate with Account System for balance updates
 - [ ] Implement Settlement Service for end-of-day reconciliation
 - [ ] Implement Reconciliation Engine for settlement verification
@@ -543,8 +784,8 @@ Use this checklist to ensure a complete implementation:
 
 Integrating an exchange with Redis Mirror involves several key components:
 - Redis client for communication
-- Redis Adapter for event handling
-- Credit Manager for pledge processing
+- Redis Adapter for stream event handling
+- Credit Manager for credit request processing
 - Account integration for balance updates
 - Settlement Service for end-of-day reconciliation
 - Reconciliation Engine for verification

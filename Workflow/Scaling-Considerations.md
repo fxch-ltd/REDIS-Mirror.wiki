@@ -484,21 +484,28 @@ flowchart TD
 
 #### Redis Pipelining Example
 
-```java
-// Redis pipelining example
-public List<Object> executePipeline(List<String> keys) {
-    try (Jedis jedis = jedisPool.getResource()) {
-        Pipeline pipeline = jedis.pipelined();
+```python
+# Redis pipelining example
+def execute_pipeline(redis_client, keys):
+    """
+    Execute multiple Redis commands in a pipeline for better performance.
+    
+    Args:
+        redis_client: Redis client
+        keys: List of keys to get
         
-        // Queue multiple commands
-        for (String key : keys) {
-            pipeline.get(key);
-        }
-        
-        // Execute pipeline and return results
-        return pipeline.syncAndReturnAll();
-    }
-}
+    Returns:
+        List of results
+    """
+    # Create a pipeline
+    pipeline = redis_client.pipeline()
+    
+    # Queue multiple commands
+    for key in keys:
+        pipeline.get(key)
+    
+    # Execute pipeline and return results
+    return pipeline.execute()
 ```
 
 ### Application Optimization
@@ -520,38 +527,62 @@ flowchart TD
 
 #### Local Caching Example
 
-```java
-// Local caching example with Caffeine
-public class CachedRedisClient {
-    private final JedisPool jedisPool;
-    private final Cache<String, String> cache;
+```python
+# Local caching example with functools.lru_cache
+import functools
+import time
+
+class CachedRedisClient:
+    """
+    Redis client with local caching to improve performance.
+    """
     
-    public CachedRedisClient(JedisPool jedisPool) {
-        this.jedisPool = jedisPool;
-        this.cache = Caffeine.newBuilder()
-            .maximumSize(10_000)
-            .expireAfterWrite(5, TimeUnit.MINUTES)
-            .build();
-    }
-    
-    public String get(String key) {
-        // Try to get from cache first
-        String cachedValue = cache.getIfPresent(key);
-        if (cachedValue != null) {
-            return cachedValue;
-        }
+    def __init__(self, redis_client, cache_size=10000, ttl=300):
+        """
+        Initialize the cached Redis client.
         
-        // If not in cache, get from Redis
-        try (Jedis jedis = jedisPool.getResource()) {
-            String value = jedis.get(key);
-            if (value != null) {
-                // Store in cache for future requests
-                cache.put(key, value);
-            }
-            return value;
-        }
-    }
-}
+        Args:
+            redis_client: Redis client
+            cache_size: Maximum number of items to cache
+            ttl: Time to live in seconds
+        """
+        self.redis_client = redis_client
+        self.ttl = ttl
+        self.cache = {}
+        self.cache_timestamps = {}
+        self.max_cache_size = cache_size
+    
+    @functools.lru_cache(maxsize=10000)
+    def get(self, key):
+        """
+        Get a value from Redis with caching.
+        
+        Args:
+            key: Key to get
+            
+        Returns:
+            Value from Redis or cache
+        """
+        # Check if key is in cache and not expired
+        current_time = time.time()
+        if key in self.cache and current_time - self.cache_timestamps.get(key, 0) < self.ttl:
+            return self.cache[key]
+        
+        # Get from Redis
+        value = self.redis_client.get(key)
+        
+        # Store in cache if not None
+        if value is not None:
+            # If cache is full, remove oldest item
+            if len(self.cache) >= self.max_cache_size:
+                oldest_key = min(self.cache_timestamps, key=self.cache_timestamps.get)
+                del self.cache[oldest_key]
+                del self.cache_timestamps[oldest_key]
+            
+            self.cache[key] = value
+            self.cache_timestamps[key] = current_time
+        
+        return value
 ```
 
 ## Scaling for Different Implementation Models
