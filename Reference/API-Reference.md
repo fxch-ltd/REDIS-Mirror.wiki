@@ -1,1011 +1,673 @@
 # Redis Mirror API Reference
 
-This document provides a comprehensive reference for the Redis Mirror API. It covers the various endpoints, request/response formats, and authentication mechanisms used in the Redis Mirror system.
+This document provides a comprehensive reference for the Redis Mirror API. It covers the various Redis key patterns, stream operations, and data formats used in the Redis Mirror system.
 
 ## API Overview
 
 Redis Mirror provides several APIs for different components of the system:
 
-1. **Redis Pub/Sub API**: Used for real-time communication between WSPs and exchanges
-2. **Redis Stream API**: Used for event sourcing and processing
-3. **REST API**: Used for administrative and reporting functions
-4. **WebSocket API**: Used for real-time updates to user interfaces
+1. **Redis Stream API**: Used for event sourcing and processing
+2. **Credit Inventory API**: Used for tracking pledged assets and obligations
+3. **Settlement API**: Used for settlement processes
 
 ```mermaid
 flowchart TD
     CLIENT[Client Application] -->|"Interact With"| API[Redis Mirror API]
     
-    API -->|"Type"| PUBSUB[Redis Pub/Sub API]
     API -->|"Type"| STREAM[Redis Stream API]
-    API -->|"Type"| REST[REST API]
-    API -->|"Type"| WS[WebSocket API]
+    API -->|"Type"| CI[Credit Inventory API]
+    API -->|"Type"| SETTLEMENT[Settlement API]
     
-    PUBSUB -->|"Used For"| REALTIME[Real-time Communication]
-    STREAM -->|"Used For"| EVENTS[Event Sourcing]
-    REST -->|"Used For"| ADMIN[Administration]
-    WS -->|"Used For"| UPDATES[Real-time Updates]
+    STREAM -->|"Used For"| EVENTS[Event Processing]
+    CI -->|"Used For"| TRACKING[Asset Tracking]
+    SETTLEMENT -->|"Used For"| PROCESS[Settlement Process]
 ```
 
 *Figure 1: API overview*
 
-## Redis Pub/Sub API
-
-The Redis Pub/Sub API is the primary mechanism for real-time communication between WSPs and exchanges in the Redis Mirror system.
-
-### Channel Structure
-
-Redis Pub/Sub channels follow a standardized naming convention:
-
-```
-{entity}:{id}:{event}
-```
-
-Where:
-- `{entity}` is the type of entity (e.g., custodian, exchange)
-- `{id}` is the unique identifier for the entity
-- `{event}` is the type of event (e.g., pledge, credit, settlement)
-
-### Common Channels
-
-| Channel | Description | Publisher | Subscriber |
-|---------|-------------|-----------|------------|
-| `custodian:{id}:pledge` | Pledge requests | WSP | Exchange |
-| `custodian:{id}:unpledge` | Unpledge requests | WSP | Exchange |
-| `exchange:{id}:pledge_response` | Pledge responses | Exchange | WSP |
-| `exchange:{id}:unpledge_response` | Unpledge responses | Exchange | WSP |
-| `exchange:{id}:settlement` | Settlement reports | Exchange | WSP |
-| `custodian:{id}:settlement_response` | Settlement responses | WSP | Exchange |
-
-### Message Format
-
-Messages published to Redis Pub/Sub channels are JSON-encoded strings with the following structure:
-
-```json
-{
-  "id": "unique-message-id",
-  "type": "event-type",
-  "timestamp": 1680566400,
-  "data": {
-    // Event-specific data
-  }
-}
-```
-
-### Pledge Request
-
-**Channel**: `custodian:{id}:pledge`
-
-**Message Format**:
-
-```json
-{
-  "id": "pledge-123",
-  "type": "pledge_request",
-  "timestamp": 1680566400,
-  "data": {
-    "userId": "user-456",
-    "assetId": "BTC",
-    "amount": "1.5",
-    "requestId": "req-789"
-  }
-}
-```
-
-### Pledge Response
-
-**Channel**: `exchange:{id}:pledge_response`
-
-**Message Format**:
-
-```json
-{
-  "id": "response-123",
-  "type": "pledge_response",
-  "timestamp": 1680566410,
-  "data": {
-    "userId": "user-456",
-    "assetId": "BTC",
-    "amount": "1.5",
-    "requestId": "req-789",
-    "status": "accepted",
-    "reason": null
-  }
-}
-```
-
-### Settlement Report
-
-**Channel**: `exchange:{id}:settlement`
-
-**Message Format**:
-
-```json
-{
-  "id": "settlement-123",
-  "type": "settlement_report",
-  "timestamp": 1680566420,
-  "data": {
-    "settlementDate": "2023-04-04",
-    "positions": {
-      "user-456": {
-        "BTC": "-1.0",
-        "ETH": "10.0",
-        "USDT": "50000.0"
-      }
-    }
-  }
-}
-```
-
-### Implementation Example
-
-#### Publishing a Message
-
-```java
-// Java example of publishing a message
-public void publishPledgeRequest(String custodianId, PledgeRequest request) {
-    try (Jedis jedis = jedisPool.getResource()) {
-        String channel = "custodian:" + custodianId + ":pledge";
-        
-        Map<String, Object> message = new HashMap<>();
-        message.put("id", UUID.randomUUID().toString());
-        message.put("type", "pledge_request");
-        message.put("timestamp", System.currentTimeMillis() / 1000);
-        message.put("data", request);
-        
-        String messageJson = objectMapper.writeValueAsString(message);
-        jedis.publish(channel, messageJson);
-    } catch (Exception e) {
-        logger.error("Error publishing pledge request", e);
-        throw new RuntimeException("Error publishing pledge request", e);
-    }
-}
-```
-
-#### Subscribing to Messages
-
-```java
-// Java example of subscribing to messages
-public void subscribeToPledgeResponses(String exchangeId, Consumer<PledgeResponse> handler) {
-    Thread subscriptionThread = new Thread(() -> {
-        try (Jedis jedis = jedisPool.getResource()) {
-            String channel = "exchange:" + exchangeId + ":pledge_response";
-            
-            jedis.subscribe(new JedisPubSub() {
-                @Override
-                public void onMessage(String channel, String message) {
-                    try {
-                        JsonNode messageNode = objectMapper.readTree(message);
-                        String type = messageNode.get("type").asText();
-                        
-                        if ("pledge_response".equals(type)) {
-                            PledgeResponse response = objectMapper.treeToValue(
-                                messageNode.get("data"), PledgeResponse.class);
-                            handler.accept(response);
-                        }
-                    } catch (Exception e) {
-                        logger.error("Error processing pledge response", e);
-                    }
-                }
-            }, channel);
-        } catch (Exception e) {
-            logger.error("Error subscribing to pledge responses", e);
-        }
-    });
-    
-    subscriptionThread.setDaemon(true);
-    subscriptionThread.start();
-}
-```
-
 ## Redis Stream API
 
-The Redis Stream API is used for event sourcing and processing in the Redis Mirror system.
+The Redis Stream API is the primary mechanism for event sourcing and processing in the Redis Mirror system.
 
 ### Stream Structure
 
 Redis Streams follow a standardized naming convention:
 
 ```
-{entity}:{id}:stream
+mirror:{operation}:{type}
 ```
 
 Where:
-- `{entity}` is the type of entity (e.g., custodian, exchange)
-- `{id}` is the unique identifier for the entity
+- `{operation}` is the type of operation (e.g., credit, settlement)
+- `{type}` is the type of message (e.g., request, response)
 
 ### Common Streams
 
 | Stream | Description | Producer | Consumer |
 |--------|-------------|----------|----------|
-| `custodian:{id}:stream` | Custodian events | WSP | Exchange, WSP |
-| `exchange:{id}:stream` | Exchange events | Exchange | WSP, Exchange |
-| `settlement` | Settlement events | Exchange, WSP | Exchange, WSP |
-
-### Event Format
-
-Events added to Redis Streams have the following field structure:
-
-```
-type {event-type} timestamp {timestamp} data {json-data}
-```
-
-### Pledge Event
-
-**Stream**: `custodian:{id}:stream`
-
-**Event Fields**:
-
-```
-type pledge_request timestamp 1680566400 data {"userId":"user-456","assetId":"BTC","amount":"1.5","requestId":"req-789"}
-```
-
-### Credit Event
-
-**Stream**: `exchange:{id}:stream`
-
-**Event Fields**:
-
-```
-type credit_issued timestamp 1680566410 data {"userId":"user-456","assetId":"BTC","amount":"1.5","requestId":"req-789"}
-```
-
-### Settlement Event
-
-**Stream**: `settlement`
-
-**Event Fields**:
-
-```
-type settlement_initiated timestamp 1680566420 data {"settlementDate":"2023-04-04","exchangeId":"exchange-123","custodianId":"custodian-456"}
-```
-
-### Implementation Example
-
-#### Adding an Event
-
-```java
-// Java example of adding an event to a stream
-public void addPledgeEvent(String custodianId, PledgeRequest request) {
-    try (Jedis jedis = jedisPool.getResource()) {
-        String stream = "custodian:" + custodianId + ":stream";
-        
-        Map<String, String> fields = new HashMap<>();
-        fields.put("type", "pledge_request");
-        fields.put("timestamp", String.valueOf(System.currentTimeMillis() / 1000));
-        fields.put("data", objectMapper.writeValueAsString(request));
-        
-        jedis.xadd(stream, StreamEntryID.NEW_ENTRY, fields);
-    } catch (Exception e) {
-        logger.error("Error adding pledge event", e);
-        throw new RuntimeException("Error adding pledge event", e);
-    }
-}
-```
-
-#### Consuming Events
-
-```java
-// Java example of consuming events from a stream
-public void consumeExchangeEvents(String exchangeId, Consumer<Map<String, String>> handler) {
-    Thread consumerThread = new Thread(() -> {
-        try (Jedis jedis = jedisPool.getResource()) {
-            String stream = "exchange:" + exchangeId + ":stream";
-            String group = "wsp-consumer-group";
-            String consumer = "wsp-consumer-" + UUID.randomUUID().toString();
-            
-            // Create consumer group if it doesn't exist
-            try {
-                jedis.xgroupCreate(stream, group, StreamEntryID.LAST_ENTRY, true);
-            } catch (JedisDataException e) {
-                // Group already exists, ignore
-            }
-            
-            while (true) {
-                List<Map.Entry<String, List<StreamEntry>>> entries = jedis.xreadGroup(
-                    group, consumer, 1, 0, false, Map.of(stream, StreamEntryID.UNRECEIVED_ENTRY));
-                
-                for (Map.Entry<String, List<StreamEntry>> entry : entries) {
-                    for (StreamEntry streamEntry : entry.getValue()) {
-                        handler.accept(streamEntry.getFields());
-                        jedis.xack(stream, group, streamEntry.getID());
-                    }
-                }
-            }
-        } catch (Exception e) {
-            logger.error("Error consuming exchange events", e);
-        }
-    });
-    
-    consumerThread.setDaemon(true);
-    consumerThread.start();
-}
-```
-
-## REST API
-
-The REST API is used for administrative and reporting functions in the Redis Mirror system.
-
-### Base URL
-
-The base URL for the REST API is:
-
-```
-https://{host}/api/v1
-```
-
-### Authentication
-
-The REST API uses JWT (JSON Web Token) authentication. To authenticate, include the JWT token in the `Authorization` header:
-
-```
-Authorization: Bearer {token}
-```
-
-### Endpoints
-
-#### Authentication
-
-##### Login
-
-**Endpoint**: `POST /auth/login`
-
-**Request Body**:
-
-```json
-{
-  "username": "admin",
-  "password": "password"
-}
-```
-
-**Response Body**:
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "expiresIn": 3600
-}
-```
-
-#### Custodian Management
-
-##### List Custodians
-
-**Endpoint**: `GET /custodians`
-
-**Response Body**:
-
-```json
-{
-  "custodians": [
-    {
-      "id": "custodian-123",
-      "name": "Acme Custodian",
-      "status": "active"
-    },
-    {
-      "id": "custodian-456",
-      "name": "Beta Custodian",
-      "status": "active"
-    }
-  ]
-}
-```
-
-##### Get Custodian
-
-**Endpoint**: `GET /custodians/{id}`
-
-**Response Body**:
-
-```json
-{
-  "id": "custodian-123",
-  "name": "Acme Custodian",
-  "status": "active",
-  "createdAt": "2023-01-01T00:00:00Z",
-  "updatedAt": "2023-04-01T00:00:00Z"
-}
-```
-
-##### Create Custodian
-
-**Endpoint**: `POST /custodians`
-
-**Request Body**:
-
-```json
-{
-  "name": "New Custodian",
-  "status": "active"
-}
-```
-
-**Response Body**:
-
-```json
-{
-  "id": "custodian-789",
-  "name": "New Custodian",
-  "status": "active",
-  "createdAt": "2023-04-04T12:00:00Z",
-  "updatedAt": "2023-04-04T12:00:00Z"
-}
-```
-
-#### Exchange Management
-
-##### List Exchanges
-
-**Endpoint**: `GET /exchanges`
-
-**Response Body**:
-
-```json
-{
-  "exchanges": [
-    {
-      "id": "exchange-123",
-      "name": "Alpha Exchange",
-      "status": "active"
-    },
-    {
-      "id": "exchange-456",
-      "name": "Beta Exchange",
-      "status": "active"
-    }
-  ]
-}
-```
-
-##### Get Exchange
-
-**Endpoint**: `GET /exchanges/{id}`
-
-**Response Body**:
-
-```json
-{
-  "id": "exchange-123",
-  "name": "Alpha Exchange",
-  "status": "active",
-  "createdAt": "2023-01-01T00:00:00Z",
-  "updatedAt": "2023-04-01T00:00:00Z"
-}
-```
-
-##### Create Exchange
-
-**Endpoint**: `POST /exchanges`
-
-**Request Body**:
-
-```json
-{
-  "name": "New Exchange",
-  "status": "active"
-}
-```
-
-**Response Body**:
-
-```json
-{
-  "id": "exchange-789",
-  "name": "New Exchange",
-  "status": "active",
-  "createdAt": "2023-04-04T12:00:00Z",
-  "updatedAt": "2023-04-04T12:00:00Z"
-}
-```
-
-#### Pledge Management
-
-##### List Pledges
-
-**Endpoint**: `GET /pledges`
-
-**Query Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `userId` (optional): Filter by user ID
-- `assetId` (optional): Filter by asset ID
-- `status` (optional): Filter by status
-- `page` (optional): Page number (default: 1)
-- `limit` (optional): Page size (default: 10)
-
-**Response Body**:
-
-```json
-{
-  "pledges": [
-    {
-      "id": "pledge-123",
-      "userId": "user-456",
-      "custodianId": "custodian-789",
-      "assetId": "BTC",
-      "amount": "1.5",
-      "status": "confirmed",
-      "createdAt": "2023-04-04T10:00:00Z",
-      "updatedAt": "2023-04-04T10:01:00Z"
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 10,
-    "total": 1
-  }
-}
-```
-
-##### Get Pledge
-
-**Endpoint**: `GET /pledges/{id}`
-
-**Response Body**:
-
-```json
-{
-  "id": "pledge-123",
-  "userId": "user-456",
-  "custodianId": "custodian-789",
-  "assetId": "BTC",
-  "amount": "1.5",
-  "status": "confirmed",
-  "createdAt": "2023-04-04T10:00:00Z",
-  "updatedAt": "2023-04-04T10:01:00Z"
-}
-```
-
-#### Settlement Management
-
-##### List Settlements
-
-**Endpoint**: `GET /settlements`
-
-**Query Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `exchangeId` (optional): Filter by exchange ID
-- `settlementDate` (optional): Filter by settlement date
-- `status` (optional): Filter by status
-- `page` (optional): Page number (default: 1)
-- `limit` (optional): Page size (default: 10)
-
-**Response Body**:
-
-```json
-{
-  "settlements": [
-    {
-      "id": "settlement-123",
-      "custodianId": "custodian-456",
-      "exchangeId": "exchange-789",
-      "settlementDate": "2023-04-04",
-      "status": "completed",
-      "createdAt": "2023-04-04T17:00:00Z",
-      "updatedAt": "2023-04-04T19:00:00Z"
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 10,
-    "total": 1
-  }
-}
-```
-
-##### Get Settlement
-
-**Endpoint**: `GET /settlements/{id}`
-
-**Response Body**:
-
-```json
-{
-  "id": "settlement-123",
-  "custodianId": "custodian-456",
-  "exchangeId": "exchange-789",
-  "settlementDate": "2023-04-04",
-  "status": "completed",
-  "positions": {
-    "user-123": {
-      "BTC": "-1.0",
-      "ETH": "10.0",
-      "USDT": "50000.0"
-    }
-  },
-  "createdAt": "2023-04-04T17:00:00Z",
-  "updatedAt": "2023-04-04T19:00:00Z"
-}
-```
-
-#### Reporting
-
-##### Get Pledge Report
-
-**Endpoint**: `GET /reports/pledges`
-
-**Query Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `exchangeId` (optional): Filter by exchange ID
-- `startDate` (optional): Filter by start date
-- `endDate` (optional): Filter by end date
-- `format` (optional): Report format (json, csv, pdf)
-
-**Response Body (JSON)**:
-
-```json
-{
-  "report": {
-    "startDate": "2023-04-01",
-    "endDate": "2023-04-04",
-    "custodianId": "custodian-456",
-    "exchangeId": "exchange-789",
-    "pledges": [
-      {
-        "id": "pledge-123",
-        "userId": "user-456",
-        "assetId": "BTC",
-        "amount": "1.5",
-        "status": "confirmed",
-        "createdAt": "2023-04-04T10:00:00Z"
-      }
-    ],
-    "summary": {
-      "totalPledges": 1,
-      "totalAmount": {
-        "BTC": "1.5"
-      }
-    }
-  }
-}
-```
-
-##### Get Settlement Report
-
-**Endpoint**: `GET /reports/settlements`
-
-**Query Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `exchangeId` (optional): Filter by exchange ID
-- `startDate` (optional): Filter by start date
-- `endDate` (optional): Filter by end date
-- `format` (optional): Report format (json, csv, pdf)
-
-**Response Body (JSON)**:
-
-```json
-{
-  "report": {
-    "startDate": "2023-04-01",
-    "endDate": "2023-04-04",
-    "custodianId": "custodian-456",
-    "exchangeId": "exchange-789",
-    "settlements": [
-      {
-        "id": "settlement-123",
-        "settlementDate": "2023-04-04",
-        "status": "completed",
-        "createdAt": "2023-04-04T17:00:00Z",
-        "completedAt": "2023-04-04T19:00:00Z"
-      }
-    ],
-    "summary": {
-      "totalSettlements": 1,
-      "completedSettlements": 1,
-      "failedSettlements": 0
-    }
-  }
-}
-```
-
-### Error Handling
-
-The REST API uses standard HTTP status codes to indicate the success or failure of a request. In case of an error, the response body will contain an error message:
-
-```json
-{
-  "error": {
-    "code": "invalid_request",
-    "message": "Invalid request parameters",
-    "details": {
-      "field": "name",
-      "issue": "Name is required"
-    }
-  }
-}
-```
-
-### Implementation Example
-
-```java
-// Java example of using the REST API
-public class RedisAdminClient {
-    private final String baseUrl;
-    private final OkHttpClient httpClient;
-    private final ObjectMapper objectMapper;
-    private String token;
-    
-    public RedisAdminClient(String baseUrl) {
-        this.baseUrl = baseUrl;
-        this.httpClient = new OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build();
-        this.objectMapper = new ObjectMapper();
-    }
-    
-    public void login(String username, String password) throws IOException {
-        Map<String, String> credentials = Map.of(
-            "username", username,
-            "password", password
-        );
-        
-        RequestBody body = RequestBody.create(
-            MediaType.parse("application/json"),
-            objectMapper.writeValueAsString(credentials)
-        );
-        
-        Request request = new Request.Builder()
-            .url(baseUrl + "/auth/login")
-            .post(body)
-            .build();
-        
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                throw new IOException("Unexpected response code: " + response);
-            }
-            
-            JsonNode responseNode = objectMapper.readTree(response.body().string());
-            this.token = responseNode.get("token").asText();
-        }
-    }
-    
-    public List<Map<String, Object>> listCustodians() throws IOException {
-        Request request = new Request.Builder()
-            .url(baseUrl + "/custodians")
-            .header("Authorization", "Bearer " + token)
-            .build();
-        
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                throw new IOException("Unexpected response code: " + response);
-            }
-            
-            JsonNode responseNode = objectMapper.readTree(response.body().string());
-            return objectMapper.convertValue(
-                responseNode.get("custodians"),
-                new TypeReference<List<Map<String, Object>>>() {}
-            );
-        }
-    }
-}
-```
-
-## WebSocket API
-
-The WebSocket API is used for real-time updates to user interfaces in the Redis Mirror system.
-
-### Connection
-
-To connect to the WebSocket API, use the following URL:
-
-```
-wss://{host}/ws/v1
-```
-
-### Authentication
-
-To authenticate with the WebSocket API, include the JWT token as a query parameter:
-
-```
-wss://{host}/ws/v1?token={token}
-```
+| `mirror:credit:request` | Credit change requests | WSP | Exchange |
+| `mirror:credit:response` | Credit change responses | Exchange | WSP |
+| `mirror:settlement:individual:response` | Individual settlement responses | Exchange | WSP |
+| `mirror:settlement:batch:response` | Batch settlement responses | Exchange | WSP |
 
 ### Message Format
 
-Messages sent and received over the WebSocket connection are JSON-encoded strings with the following structure:
+Messages added to Redis Streams have field-value pairs that represent the event data:
+
+```
+timestamp {timestamp} event_type {event_type} field1 {value1} field2 {value2} ...
+```
+
+### Credit Request Event
+
+**Stream**: `mirror:credit:request`
+
+**Event Fields**:
 
 ```json
 {
-  "type": "message-type",
-  "data": {
-    // Message-specific data
-  }
+  "custodian": "ledger",
+  "request_id": "12h456k89",
+  "uid": "295478",
+  "timestamp": "1723629590",
+  "asset": "usdt",
+  "c_change": "+20000",
+  "ci": "120000",
+  "chain": "Ethereum",
+  "address": "12btB5jnZii5seBtuAVYCmD2f3n4nKGZEv"
 }
 ```
 
-### Subscription
+### Credit Response Event
 
-To subscribe to updates, send a subscription message:
+**Stream**: `mirror:credit:response`
+
+**Event Fields**:
 
 ```json
 {
-  "type": "subscribe",
-  "data": {
-    "channel": "channel-name",
-    "parameters": {
-      // Channel-specific parameters
-    }
-  }
+  "custodian": "ledger",
+  "request_id": "12h456k89",
+  "uid": "295478",
+  "timestamp": "1723643156",
+  "asset": "usdt",
+  "c_change": "+20000",
+  "ci": "120000",
+  "status": "accepted",
+  "reject_reason": "n.a."
 }
 ```
 
-### Unsubscription
+### Settlement Individual Response Event
 
-To unsubscribe from updates, send an unsubscription message:
+**Stream**: `mirror:settlement:individual:response`
+
+**Event Fields**:
 
 ```json
 {
-  "type": "unsubscribe",
-  "data": {
-    "channel": "channel-name"
-  }
+  "settlement_id": "settlement-20250404-user123",
+  "timestamp": "1712243800",
+  "reference_id": "original-settlement-request-id",
+  "user_id": "user123",
+  "status": "completed",
+  "assets_settled": [
+    {"asset": "BTC", "expected": "0.5", "actual": "0.5", "status": "settled"},
+    {"asset": "ETH", "expected": "10.0", "actual": "10.0", "status": "settled"},
+    {"asset": "USDT", "expected": "67500.00", "actual": "67500.00", "status": "settled"}
+  ],
+  "discrepancies": []
 }
 ```
 
-### Channels
+### Settlement Batch Response Event
 
-#### Pledge Updates
+**Stream**: `mirror:settlement:batch:response`
 
-**Channel**: `pledges`
-
-**Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `userId` (optional): Filter by user ID
-- `assetId` (optional): Filter by asset ID
-
-**Update Message**:
+**Event Fields**:
 
 ```json
 {
-  "type": "pledge_update",
-  "data": {
-    "id": "pledge-123",
-    "userId": "user-456",
-    "custodianId": "custodian-789",
-    "assetId": "BTC",
-    "amount": "1.5",
-    "status": "confirmed",
-    "createdAt": "2023-04-04T10:00:00Z",
-    "updatedAt": "2023-04-04T10:01:00Z"
-  }
-}
-```
-
-#### Settlement Updates
-
-**Channel**: `settlements`
-
-**Parameters**:
-- `custodianId` (optional): Filter by custodian ID
-- `exchangeId` (optional): Filter by exchange ID
-- `settlementDate` (optional): Filter by settlement date
-
-**Update Message**:
-
-```json
-{
-  "type": "settlement_update",
-  "data": {
-    "id": "settlement-123",
-    "custodianId": "custodian-456",
-    "exchangeId": "exchange-789",
-    "settlementDate": "2023-04-04",
-    "status": "completed",
-    "createdAt": "2023-04-04T17:00:00Z",
-    "updatedAt": "2023-04-04T19:00:00Z"
+  "batch_id": "settlement-batch-20250404",
+  "timestamp": "1712253600",
+  "settlement_date": "2025-04-04",
+  "total_settlements": "15",
+  "status": "completed",
+  "summary": {
+    "assets_settled": [
+      {"asset": "BTC", "total_amount": "25.5"},
+      {"asset": "ETH", "total_amount": "150.0"},
+      {"asset": "USDT", "total_amount": "1250000.0"}
+    ],
+    "discrepancies": [
+      {"settlement_id": "settlement-20250404-user456", "asset": "ETH", "expected": "10.0", "actual": "9.8", "reason": "fee deduction"}
+    ]
   }
 }
 ```
 
 ### Implementation Example
 
-```javascript
-// JavaScript example of using the WebSocket API
-class RedisWebSocketClient {
-    constructor(baseUrl, token) {
-        this.baseUrl = baseUrl;
-        this.token = token;
-        this.socket = null;
-        this.handlers = new Map();
-    }
+#### Publishing a Credit Request
+
+```python
+# Python example of publishing a credit request
+from sdk_ce.redis_mirror_core import RedisConnectionManager, Configuration, ConfigurationProfile
+from sdk_ce.redis_mirror_wsp import CreditRequestManager
+
+# Load configuration
+config = ConfigurationProfile.development()
+
+# Create connection manager
+connection_manager = RedisConnectionManager(
+    wsp_config=config.get_wsp_redis_config(),
+    replica_config=config.get_replica_config()
+)
+
+# Create credit request manager
+custodian_id = "ledger"
+manager = CreditRequestManager(
+    connection_manager,
+    custodian_id,
+    response_timeout=30,
+    auto_start_processor=True
+)
+
+# Request credit increase
+user_id = "user123"
+asset = "BTC"
+amount = 10.0
+ci = 10.0  # Total CI after increase
+chain = "Bitcoin"
+address = "bc1q..."
+
+# Create and send request
+request = manager.create_credit_request(
+    user_id=user_id,
+    asset=asset,
+    amount=amount,
+    ci=ci,
+    chain=chain,
+    address=address
+)
+
+# Send without waiting for response
+manager.send_credit_request(request, wait_for_response=False)
+```
+
+#### Processing Credit Responses
+
+```python
+# Python example of processing credit responses
+from sdk_ce.redis_mirror_core import RedisConnectionManager, Configuration, ConfigurationProfile
+from sdk_ce.redis_mirror_wsp import CreditRequestManager
+
+# Define response callback
+def credit_response_callback(request):
+    """
+    Callback function for credit responses.
     
-    connect() {
-        this.socket = new WebSocket(`${this.baseUrl}?token=${this.token}`);
-        
-        this.socket.onopen = () => {
-            console.log('WebSocket connection established');
-        };
-        
-        this.socket.onmessage = (event) => {
-            const message = JSON.parse(event.data);
-            
-            if (this.handlers.has(message.type)) {
-                this.handlers.get(message.type).forEach(handler => {
-                    handler(message.data);
-                });
-            }
-        };
-        
-        this.socket.onerror = (error) => {
-            console.error('WebSocket error:', error);
-        };
-        
-        this.socket.onclose = () => {
-            console.log('WebSocket connection closed');
-        };
-    }
+    Args:
+        request: Updated credit request
+    """
+    if request.is_accepted():
+        print(f"Credit request accepted: {request}")
+    elif request.is_rejected():
+        print(f"Credit request rejected: {request}, reason: {request.reject_reason}")
+    elif request.is_timeout():
+        print(f"Credit request timed out: {request}")
+    else:
+        print(f"Credit request status updated: {request}")
+
+# Load configuration
+config = ConfigurationProfile.development()
+
+# Create connection manager
+connection_manager = RedisConnectionManager(
+    wsp_config=config.get_wsp_redis_config(),
+    replica_config=config.get_replica_config()
+)
+
+# Create credit request manager
+custodian_id = "ledger"
+manager = CreditRequestManager(
+    connection_manager,
+    custodian_id,
+    response_timeout=30,
+    auto_start_processor=True
+)
+
+# Add response callback
+manager.add_response_callback(credit_response_callback)
+
+# Start processing responses
+# The manager will automatically process responses in the background
+```
+
+## Credit Inventory API
+
+The Credit Inventory (CI) API is used for tracking pledged assets and obligations in the Redis Mirror system.
+
+### Key Structure
+
+Credit Inventory keys follow a standardized naming convention:
+
+```
+CI:{user_id}:{asset}
+```
+
+Where:
+- `{user_id}` is the user identifier
+- `{asset}` is the asset identifier (e.g., BTC, ETH, USDT)
+
+### Key Operations
+
+Credit Inventory keys are Redis Hash structures with the following fields:
+
+| Field | Description |
+|-------|-------------|
+| `timestamp` | Timestamp of the last update |
+| `amount` | Amount of the asset |
+
+### Implementation Example
+
+```python
+# Python example of working with Credit Inventory
+import redis
+import time
+
+# Connect to Redis
+redis_client = redis.Redis(host='localhost', port=6379, db=0)
+
+# Generate a Credit Inventory key
+def generate_ci_key(user_id, asset):
+    return f"CI:{user_id}:{asset}"
+
+# Set Credit Inventory
+def set_credit_inventory(user_id, asset, amount):
+    key = generate_ci_key(user_id, asset)
+    timestamp = int(time.time())
+    redis_client.hset(key, mapping={
+        "timestamp": timestamp,
+        "amount": amount
+    })
+    print(f"Set Credit Inventory for {user_id}, {asset}: {amount}")
+
+# Get Credit Inventory
+def get_credit_inventory(user_id, asset):
+    key = generate_ci_key(user_id, asset)
+    result = redis_client.hgetall(key)
+    if not result:
+        return None
     
-    subscribe(channel, parameters = {}) {
-        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-            this.socket.send(JSON.stringify({
-                type: 'subscribe',
-                data: {
-                    channel,
-                    parameters
-                }
-            }));
-        }
-    }
+    # Convert bytes to strings
+    return {k.decode('utf-8'): v.decode('utf-8') for k, v in result.items()}
+
+# Update Credit Inventory
+def update_credit_inventory(user_id, asset, amount_delta):
+    key = generate_ci_key(user_id, asset)
+    timestamp = int(time.time())
     
-    unsubscribe(channel) {
-        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-            this.socket.send(JSON.stringify({
-                type: 'unsubscribe',
-                data: {
-                    channel
-                }
-            }));
-        }
-    }
+    # Update timestamp
+    redis_client.hset(key, "timestamp", timestamp)
     
-    on(messageType, handler) {
-        if (!this.handlers.has(messageType)) {
-            this.handlers.set(messageType, new Set());
-        }
-        
-        this.handlers.get(messageType).add(handler);
-    }
+    # Update amount
+    redis_client.hincrbyfloat(key, "amount", amount_delta)
     
-    off(messageType, handler) {
-        if (this.handlers.has(messageType)) {
-            this.handlers.get(messageType).delete(handler);
-        }
-    }
-    
-    disconnect() {
-        if (this.socket) {
-            this.socket.close();
-            this.socket = null;
-        }
+    # Get updated amount
+    updated_amount = redis_client.hget(key, "amount").decode('utf-8')
+    print(f"Updated Credit Inventory for {user_id}, {asset}: {updated_amount}")
+
+# Example usage
+user_id = "user123"
+asset = "BTC"
+
+# Set initial Credit Inventory
+set_credit_inventory(user_id, asset, 10.0)
+
+# Get Credit Inventory
+ci = get_credit_inventory(user_id, asset)
+print(f"Credit Inventory: {ci}")
+
+# Update Credit Inventory (decrease by 2.5)
+update_credit_inventory(user_id, asset, -2.5)
+
+# Get updated Credit Inventory
+ci = get_credit_inventory(user_id, asset)
+print(f"Updated Credit Inventory: {ci}")
+```
+
+## Settlement API
+
+The Settlement API is used for settlement processes in the Redis Mirror system.
+
+### Key Structure
+
+Settlement keys follow standardized naming conventions:
+
+```
+settlement:{user_id}
+exchange:{custodian_id}:settlement_report
+exchange:{custodian_id}:settlement_completion
+```
+
+Where:
+- `{user_id}` is the user identifier
+- `{custodian_id}` is the custodian identifier
+
+### Stream Structure
+
+Settlement streams follow standardized naming conventions:
+
+```
+mirror:settlement:individual:response
+mirror:settlement:batch:response
+```
+
+### Implementation Example
+
+```python
+# Python example of working with Settlement API
+from sdk_ce.redis_mirror_core import RedisConnectionManager, Configuration, ConfigurationProfile
+from sdk_ce.redis_mirror_core import StreamPublisher
+
+# Load configuration
+config = ConfigurationProfile.development()
+
+# Create connection manager
+connection_manager = RedisConnectionManager(
+    wsp_config=config.get_wsp_redis_config(),
+    replica_config=config.get_replica_config()
+)
+
+# Get Redis client
+client = connection_manager.get_wsp_client()
+
+# Create stream publisher for individual settlement responses
+individual_stream = "mirror:settlement:individual:response"
+individual_publisher = StreamPublisher(client, individual_stream)
+
+# Create stream publisher for batch settlement responses
+batch_stream = "mirror:settlement:batch:response"
+batch_publisher = StreamPublisher(client, batch_stream)
+
+# Publish individual settlement response
+individual_response = {
+    "settlement_id": "settlement-20250404-user123",
+    "timestamp": str(int(time.time())),
+    "reference_id": "original-settlement-request-id",
+    "user_id": "user123",
+    "status": "completed",
+    "assets_settled": [
+        {"asset": "BTC", "expected": "0.5", "actual": "0.5", "status": "settled"},
+        {"asset": "ETH", "expected": "10.0", "actual": "10.0", "status": "settled"},
+        {"asset": "USDT", "expected": "67500.00", "actual": "67500.00", "status": "settled"}
+    ],
+    "discrepancies": []
+}
+
+individual_publisher.publish_event("settlement_response", individual_response)
+
+# Publish batch settlement response
+batch_response = {
+    "batch_id": "settlement-batch-20250404",
+    "timestamp": str(int(time.time())),
+    "settlement_date": "2025-04-04",
+    "total_settlements": "15",
+    "status": "completed",
+    "summary": {
+        "assets_settled": [
+            {"asset": "BTC", "total_amount": "25.5"},
+            {"asset": "ETH", "total_amount": "150.0"},
+            {"asset": "USDT", "total_amount": "1250000.0"}
+        ],
+        "discrepancies": [
+            {"settlement_id": "settlement-20250404-user456", "asset": "ETH", "expected": "10.0", "actual": "9.8", "reason": "fee deduction"}
+        ]
     }
 }
 
-// Usage example
-const client = new RedisWebSocketClient('wss://example.com/ws/v1', 'your-token');
-
-client.on('pledge_update', (data) => {
-    console.log('Pledge update:', data);
-});
-
-client.connect();
-client.subscribe('pledges', { custodianId: 'custodian-123' });
+batch_publisher.publish_event("batch_settlement_response", batch_response)
 ```
 
-## Summary
+## Stream Processing Patterns
 
-Redis Mirror provides several APIs for different components of the system:
+Redis Mirror implements several patterns for effective stream processing:
 
-1. **Redis Pub/Sub API**: Used for real-time communication between WSPs and exchanges
-2. **Redis Stream API**: Used for event sourcing and processing
-3. **REST API**: Used for administrative and reporting functions
-4. **WebSocket API**: Used for real-time updates to user interfaces
+### Consumer Group Pattern
 
-These APIs provide a comprehensive set of tools for implementing and extending the Redis Mirror standard.
+```mermaid
+flowchart LR
+    P[Producer] -->|XADD| S[Stream]
+    S -->|XREADGROUP| C1[Consumer 1]
+    S -->|XREADGROUP| C2[Consumer 2]
+    C1 -->|XACK| S
+    C2 -->|XACK| S
+```
+
+This pattern ensures:
+- Each message is processed by only one consumer in the group
+- Messages are tracked until explicitly acknowledged
+- Failed processing can be detected and recovered
+
+### Implementation Example
+
+```python
+# Python example of using consumer groups
+from sdk_ce.redis_mirror_core import RedisConnectionManager, Configuration, ConfigurationProfile
+from sdk_ce.redis_mirror_core import StreamProcessor
+
+# Load configuration
+config = ConfigurationProfile.development()
+
+# Create connection manager
+connection_manager = RedisConnectionManager(
+    wsp_config=config.get_wsp_redis_config(),
+    replica_config=config.get_replica_config()
+)
+
+# Get Redis client
+client = connection_manager.get_wsp_client()
+
+# Define message processor
+def message_processor(message):
+    """
+    Process a message from the stream.
+    
+    Args:
+        message: Dictionary containing the message fields and values
+        
+    Returns:
+        True if the message was processed successfully, False otherwise
+    """
+    try:
+        print(f"Processing message: {message}")
+        
+        # Check if this is an event
+        if "event_type" in message:
+            event_type = message["event_type"]
+            print(f"Received event of type: {event_type}")
+            
+            # Process different event types
+            if event_type == "credit_response":
+                print(f"Credit response for user {message.get('uid')}: {message.get('status')}")
+            elif event_type == "settlement_response":
+                print(f"Settlement response for user {message.get('user_id')}: {message.get('status')}")
+        
+        # Simulate processing time
+        time.sleep(0.1)
+        
+        return True
+    except Exception as e:
+        print(f"Error processing message: {e}")
+        return False
+
+# Create stream processor
+stream_name = "mirror:credit:response"
+group_name = "wsp-consumer-group"
+consumer_name = f"consumer-{uuid.uuid4()}"
+
+processor = StreamProcessor(
+    client,
+    stream_name,
+    group_name,
+    consumer_name,
+    auto_create_group=True,
+    max_retry_count=3,
+    retry_delay_ms=1000,
+    block_ms=2000,
+    batch_size=10
+)
+
+# Process messages
+processor.process_messages(message_processor)
+```
+
+## Error Handling and Recovery
+
+Redis Mirror implements robust error handling for stream processing:
+
+```python
+# Python example of error handling and recovery
+from sdk_ce.redis_mirror_core import RedisConnectionManager, Configuration, ConfigurationProfile
+from sdk_ce.redis_mirror_core import get_pending_messages, claim_pending_messages
+
+# Load configuration
+config = ConfigurationProfile.development()
+
+# Create connection manager
+connection_manager = RedisConnectionManager(
+    wsp_config=config.get_wsp_redis_config(),
+    replica_config=config.get_replica_config()
+)
+
+# Get Redis client
+client = connection_manager.get_wsp_client()
+
+# Check for pending messages
+stream_name = "mirror:credit:response"
+group_name = "wsp-consumer-group"
+consumer_name = f"consumer-{uuid.uuid4()}"
+
+pending = get_pending_messages(
+    client,
+    stream_name,
+    group_name,
+    count=10
+)
+
+if pending:
+    print(f"Found {len(pending)} pending messages")
+    
+    # Get message IDs to claim
+    message_ids = [item['message_id'] for item in pending]
+    
+    # Claim the messages
+    claimed = claim_pending_messages(
+        client,
+        stream_name,
+        group_name,
+        consumer_name,
+        60000,  # 60 seconds
+        message_ids
+    )
+    
+    # Process each claimed message
+    for message_id, message_data in claimed:
+        # Convert bytes to strings
+        message_dict = {k.decode('utf-8'): v.decode('utf-8') 
+                        for k, v in message_data.items()}
+        
+        print(f"Processing claimed message: {message_dict}")
+```
+
+## Best Practices
+
+### 1. Use Transactions for Related Updates
+
+When updating related CI keys, use Redis transactions to ensure atomicity:
+
+```python
+# Start a transaction
+pipe = redis_client.pipeline()
+
+# Update BTC credit (decrease)
+pipe.hincrbyfloat(f"CI:user123:BTC", "amount", -6.0)
+pipe.hset(f"CI:user123:BTC", "timestamp", int(time.time()))
+
+# Update USDT credit (increase)
+pipe.hincrbyfloat(f"CI:user123:USDT", "amount", 420000.0)
+pipe.hset(f"CI:user123:USDT", "timestamp", int(time.time()))
+
+# Execute the transaction
+pipe.execute()
+```
+
+### 2. Efficient Stream Processing
+
+Use consumer groups for reliable stream processing:
+
+```python
+# Create a consumer group
+create_consumer_group(client, stream_name, group_name)
+
+# Read as a consumer group with batching
+processor = StreamProcessor(
+    client,
+    stream_name,
+    group_name,
+    consumer_name,
+    batch_size=10
+)
+
+# Process messages in batches for efficiency
+processor.process_messages(message_processor)
+```
+
+### 3. Stream Trimming
+
+Prevent streams from growing indefinitely:
+
+```python
+# Add a message and trim the stream to approximately 1000 messages
+publisher = StreamPublisher(client, stream_name, max_len=1000)
+publisher.publish(message)
+
+# Explicitly trim a stream
+publisher.trim()
+```
+
+### 4. Error Handling
+
+Implement robust error handling for stream operations:
+
+```python
+try:
+    # Create a consumer group
+    create_consumer_group(client, stream_name, group_name)
+except redis.exceptions.ResponseError as e:
+    # Ignore error if group already exists
+    if "BUSYGROUP" not in str(e):
+        raise
+```
+
+### 5. Double-Entry Verification
+
+Regularly verify that the sum of all CI entries balances to zero (accounting principle).
+
+### 6. Monitoring and Metrics
+
+Track key metrics for Redis Mirror operations:
+
+- Stream processing latency
+- Consumer group pending messages
+- Credit inventory balance reconciliation
+- Redis memory usage
+- Command throughput
 
 ---
 
 **Next:**
+- Data Structures - Detailed information about Redis data structures used
+- Credit Management - Detailed information about credit management processes
 - Redis Keys - Documentation of Redis key standards
