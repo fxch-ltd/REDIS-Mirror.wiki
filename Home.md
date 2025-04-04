@@ -19,7 +19,8 @@ flowchart TD
     
     WSP -->|Read/Write| WSP_REDIS
     WSP_REDIS -->|Replicate| REPLICA
-    EXCHANGE -->|Write to Streams Only| REPLICA
+    EXCHANGE -->|Write to Streams| REPLICA
+    EXCHANGE -->|Read CI Values| REPLICA
     WSP -->|Subscribe to| REPLICA
     
     subgraph "Redis Mirror CE"
@@ -64,7 +65,7 @@ flowchart TD
 
 Redis Mirror focuses on these key features:
 
-1. **Stream-Writeable Replica**: A special Redis replica configuration that allows the Exchange to write only to stream keys
+1. **Stream-Writeable Replica**: A special Redis replica configuration that allows the Exchange to write to stream keys and read CI values
 2. **ACL Security**: Advanced Access Control Lists that restrict Exchange access to specific operations
 3. **1:1 Pledge Model**: Assets pledged at WSP are mirrored at the exchange
 4. **Simplified Architecture**: Streamlined deployment with WSP Redis and stream-writeable replica
@@ -76,7 +77,7 @@ flowchart LR
     WSP[WSP Components] -->|"Read/Write"| WSP_REDIS
     WSP -->|"Subscribe"| REPLICA
     
-    EXCHANGE[Exchange Components] -->|"Write to Streams Only"| REPLICA
+    EXCHANGE[Exchange Components] -->|"Write to Streams\nRead CI Values"| REPLICA
 ```
 
 ## Getting Started

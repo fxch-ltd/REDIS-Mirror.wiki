@@ -121,11 +121,14 @@ flowchart LR
     subgraph "Redis Adapter"
         STREAM_READER[Stream Reader]
         STREAM_WRITER[Stream Writer]
+        CI_READER[CI Reader]
         PROC[Event Processor]
     end
     
     REDIS[Redis] -->|"Stream Events"| STREAM_READER
+    REDIS -->|"CI Values"| CI_READER
     STREAM_READER -->|"Process"| PROC
+    CI_READER -->|"Provide"| PROC
     PROC -->|"Actions"| EXCHANGE[Exchange Systems]
     EXCHANGE -->|"Responses"| PROC
     PROC -->|"Publish"| STREAM_WRITER
@@ -261,6 +264,25 @@ class RedisAdapter:
             "mirror:credit:response",
             response
         )
+        
+    def read_credit_inventory(self, user_id, asset):
+        """
+        Read Credit Inventory (CI) values from Redis.
+        
+        Args:
+            user_id: User ID
+            asset: Asset ID
+            
+        Returns:
+            Decimal: The current CI value, or 0 if not found
+        """
+        ci_key = f"CI:{user_id}:{asset}"
+        ci_data = self.redis_client.hgetall(ci_key)
+        
+        if not ci_data or 'amount' not in ci_data:
+            return Decimal('0')
+            
+        return Decimal(ci_data['amount'])
 ```
 
 ### Step 3: Implement Credit Manager
@@ -270,6 +292,7 @@ The Credit Manager handles credit inventory and processes pledge requests:
 ```mermaid
 flowchart TD
     ADAPTER[Redis Adapter] -->|"Credit Request"| CREDIT[Credit Manager]
+    ADAPTER -->|"Read CI Values"| CREDIT
     CREDIT -->|"Validate"| LIMITS[Credit Limits]
     CREDIT -->|"Record"| INVENTORY[Credit Inventory]
     CREDIT -->|"Update"| ACCOUNT[Account System]
@@ -286,10 +309,11 @@ from decimal import Decimal
 import time
 
 class CreditManager:
-    def __init__(self, account_service, inventory_repository, limit_service):
+    def __init__(self, account_service, inventory_repository, limit_service, redis_adapter):
         self.account_service = account_service
         self.inventory_repository = inventory_repository
         self.limit_service = limit_service
+        self.redis_adapter = redis_adapter
     
     def process_credit_request(self, custodian, user_id, asset, amount, ci):
         """
@@ -334,6 +358,19 @@ class CreditManager:
         except Exception as e:
             print(f"Error processing credit request: {e}")
             return False
+            
+    def get_credit_inventory(self, user_id, asset):
+        """
+        Get the current Credit Inventory value for a user and asset.
+        
+        Args:
+            user_id: User ID
+            asset: Asset ID
+            
+        Returns:
+            Decimal: The current CI value
+        """
+        return self.redis_adapter.read_credit_inventory(user_id, asset)
 ```
 
 ### Step 4: Implement Account Integration
@@ -343,6 +380,7 @@ Integrate with the exchange's account system to credit and debit user accounts:
 ```mermaid
 flowchart TD
     CREDIT[Credit Manager] -->|"Credit Request"| ACCOUNT[Account Service]
+    CREDIT -->|"Read CI Values"| ACCOUNT
     ACCOUNT -->|"Update"| DB[Account Database]
     ACCOUNT -->|"Notify"| TRADING[Trading System]
 ```
@@ -585,10 +623,12 @@ class TestCreditManager(unittest.TestCase):
         self.account_service = Mock()
         self.inventory_repository = Mock()
         self.limit_service = Mock()
+        self.redis_adapter = Mock()
         self.credit_manager = CreditManager(
             self.account_service,
             self.inventory_repository,
-            self.limit_service
+            self.limit_service,
+            self.redis_adapter
         )
     
     def test_process_credit_request_success(self):
@@ -612,6 +652,21 @@ class TestCreditManager(unittest.TestCase):
         self.account_service.credit_account.assert_called_once_with(
             user_id, asset, amount
         )
+        
+    def test_get_credit_inventory(self):
+        # Arrange
+        user_id = "user1"
+        asset = "BTC"
+        expected_ci = Decimal("5.0")
+        
+        self.redis_adapter.read_credit_inventory.return_value = expected_ci
+        
+        # Act
+        result = self.credit_manager.get_credit_inventory(user_id, asset)
+        
+        # Assert
+        self.assertEqual(result, expected_ci)
+        self.redis_adapter.read_credit_inventory.assert_called_once_with(user_id, asset)
 ```
 
 ### Integration Testing
@@ -697,6 +752,23 @@ class TestRedisAdapter(unittest.TestCase):
         self.assertEqual(response_data["uid"], uid)
         self.assertEqual(response_data["asset"], asset)
         self.assertEqual(response_data["status"], "accepted")
+        
+    def test_read_credit_inventory(self):
+        # Arrange
+        user_id = "user1"
+        asset = "BTC"
+        amount = "5.0"
+        
+        # Set up test data in Redis
+        ci_key = f"CI:{user_id}:{asset}"
+        self.redis_client.hset(ci_key, "amount", amount)
+        self.redis_client.hset(ci_key, "timestamp", str(int(time.time())))
+        
+        # Act
+        result = self.adapter.read_credit_inventory(user_id, asset)
+        
+        # Assert
+        self.assertEqual(result, Decimal(amount))
 ```
 
 ## Operational Considerations
@@ -752,6 +824,7 @@ Use this checklist to ensure a complete implementation:
 
 - [ ] Set up Redis client with proper connection pooling
 - [ ] Implement Redis Adapter for stream reading and writing
+- [ ] Implement Redis Adapter for reading CI values
 - [ ] Implement Credit Manager for credit request processing
 - [ ] Integrate with Account System for balance updates
 - [ ] Implement Settlement Service for end-of-day reconciliation
@@ -784,7 +857,7 @@ Use this checklist to ensure a complete implementation:
 
 Integrating an exchange with Redis Mirror involves several key components:
 - Redis client for communication
-- Redis Adapter for stream event handling
+- Redis Adapter for stream event handling and reading CI values
 - Credit Manager for credit request processing
 - Account integration for balance updates
 - Settlement Service for end-of-day reconciliation
