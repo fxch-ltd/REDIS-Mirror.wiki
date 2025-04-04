@@ -649,5 +649,5 @@ By following this process, Redis Mirror ensures that all trading activity is pro
 ---
 
 **Next:**
-- [Integration Flows](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Integration-Flows) - Detailed information about integration workflows
-- [Error Handling](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Error-Handling) - Comprehensive guide to error handling in Redis Mirror
+- Integration Flows - Detailed information about integration workflows
+- Error Handling - Comprehensive guide to error handling in Redis Mirror

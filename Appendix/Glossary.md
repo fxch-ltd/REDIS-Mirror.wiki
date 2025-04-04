@@ -267,5 +267,5 @@ This glossary provides definitions for terms used throughout the Redis Mirror do
 ---
 
 **Next:**
-- [FAQ](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Appendix-FAQ) - Answers to common questions
-- [Example-Scenarios](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Appendix-Example-Scenarios) - Example scenarios
+- FAQ - Answers to common questions
+- Example-Scenarios - Example scenarios

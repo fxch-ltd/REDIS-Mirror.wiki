@@ -350,6 +350,6 @@ Test all integration flows thoroughly:
 ---
 
 **Next:**
-- [Credit Management](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Credit-Management) - Detailed information about credit management processes
-- [Settlement Process](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Settlement-Process) - Comprehensive guide to the settlement process
-- [Redis Keys](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Reference/Redis-Keys) - Reference for Redis key patterns
+- Credit Management - Detailed information about credit management processes
+- Settlement Process - Comprehensive guide to the settlement process
+- Redis Keys - Reference for Redis key patterns

@@ -554,4 +554,4 @@ By following this guide, exchanges can implement a robust integration with the R
 ---
 
 **Next:**
-- [WSP Integration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-WSP-Integration) - Step-by-step integration guide for WSPs
+- WSP Integration - Step-by-step integration guide for WSPs

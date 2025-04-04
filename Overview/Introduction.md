@@ -16,7 +16,7 @@ Leading Wallet Service Providers (WSPs) have developed bespoke "off-Exchange" cu
 4. **Operational Overhead**: Managing multiple integration points increases operational complexity
 5. **Security Concerns**: Moving assets between custodians and exchanges introduces security risks
 
-![Integration Complexity](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-assets/integration_complexity.png)
+!Integration Complexity
 *Figure 1: The complexity of bespoke integrations between exchanges and custodians*
 
 ## The Solution
@@ -79,7 +79,7 @@ Redis Mirror supports two primary implementation models:
    - Enables unified account across multiple exchanges
    - Centralized settlement process managed by FXCH
 
-These models are explored in detail in the [Implementation Models](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Models/Model-Comparison) section.
+These models are explored in detail in the Implementation Models section.
 
 ## How Redis Mirror Works
 
@@ -98,10 +98,10 @@ This approach provides a secure, efficient way for users to trade with assets th
 
 To learn more about Redis Mirror, explore the following sections:
 
-- [Core Concepts](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Overview-Core-Concepts) - Understand the fundamental concepts behind Redis Mirror
-- [Business Benefits](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Overview-Business-Benefits) - Explore the business advantages of the standard
-- [Implementation Models](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Models/Model-Comparison) - Compare the different implementation approaches
-- [Integration Guide](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Integration/Architecture) - Learn how to integrate with Redis Mirror
+- Core Concepts - Understand the fundamental concepts behind Redis Mirror
+- Business Benefits - Explore the business advantages of the standard
+- Implementation Models - Compare the different implementation approaches
+- Integration Guide - Learn how to integrate with Redis Mirror
 
 ---
 

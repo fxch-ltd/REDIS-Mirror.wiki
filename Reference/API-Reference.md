@@ -1008,4 +1008,4 @@ These APIs provide a comprehensive set of tools for implementing and extending t
 ---
 
 **Next:**
-- [Redis Keys](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Reference-Redis-Keys) - Documentation of Redis key standards
+- Redis Keys - Documentation of Redis key standards

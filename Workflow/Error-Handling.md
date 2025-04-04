@@ -713,4 +713,4 @@ By following these guidelines, Redis Mirror implementations can effectively hand
 ---
 
 **Next:**
-- [Scaling Considerations](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Workflow-Scaling-Considerations) - Performance and scaling guidance
+- Scaling Considerations - Performance and scaling guidance

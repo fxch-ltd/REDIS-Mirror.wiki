@@ -509,6 +509,6 @@ This architecture enables the implementation of the 1:1 Off-Exchange model, prov
 ---
 
 **Next:**
-- [Redis Configuration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-Redis-Configuration) - Learn about Redis setup requirements
-- [Exchange Integration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-Exchange-Integration) - Step-by-step integration guide for exchanges
-- [WSP Integration](https://github.com/fxch-ltd/REDIS-Mirror/wiki/Integration-WSP-Integration) - Step-by-step integration guide for WSPs
+- Redis Configuration - Learn about Redis setup requirements
+- Exchange Integration - Step-by-step integration guide for exchanges
+- WSP Integration - Step-by-step integration guide for WSPs

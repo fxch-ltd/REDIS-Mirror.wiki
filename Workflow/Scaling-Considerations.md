@@ -696,6 +696,6 @@ By following these guidelines, Redis Mirror implementations can scale effectivel
 ---
 
 **Next:**
-- [Reference/Data-Structures](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Reference/Data-Structures) - Documentation of data structures used in Redis Mirror
-- [Reference/API-Reference](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Reference/API-Reference) - API reference for Redis Mirror
-- [Reference/Redis-Keys](https://github.com/fxch-ltd/REDIS-Mirror/wiki/..-Reference/Redis-Keys) - Documentation of Redis key standards
+- Reference/Data-Structures - Documentation of data structures used in Redis Mirror
+- Reference/API-Reference - API reference for Redis Mirror
+- Reference/Redis-Keys - Documentation of Redis key standards
