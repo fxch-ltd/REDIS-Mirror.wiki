@@ -18,7 +18,9 @@ Redis Mirror requires Redis 5.0 or later, with Redis 6.0+ recommended for enhanc
 The Redis Mirror Community Edition uses a specific Redis architecture:
 
 1. A main Redis instance at the WSP
-2. A replica Redis instance with a special ACL configuration that allows the Exchange to write specifically to stream keys
+2. A replica Redis instance with a special ACL configuration that allows the Exchange to:
+   - Write specifically to stream keys
+   - Read Credit Inventory (CI) values
 
 ```mermaid
 flowchart LR
@@ -34,7 +36,7 @@ flowchart LR
     
     WSP -->|"Read/Write"| WSP_REDIS
     WSP_REDIS -->|"Replicate"| REPLICA
-    EXCHANGE -->|"Write to Streams Only\nvia Special ACL"| REPLICA
+    EXCHANGE -->|"Write to Streams\nRead CI Values"| REPLICA
     WSP -->|"Subscribe"| REPLICA
 ```
 
@@ -100,39 +102,45 @@ The ACL configuration is essential for securing the stream-writeable replica. He
 ```
 # Create users for different components
 user default off
-user exchange on ><exchange-password> ~* -@all +xadd +auth +ping +info
+user exchange on ><exchange-password> ~* -@all +xadd +get +auth +ping +info
 user wsp on ><wsp-password> ~* +@all -@dangerous
 ```
 
 This configuration:
 - Disables the default user for security
-- Creates an `exchange` user that can only use the XADD command (to write to streams) plus basic connection commands
+- Creates an `exchange` user that can:
+  - Use the XADD command (to write to streams)
+  - Use the GET command (to read CI values)
+  - Use basic connection commands (AUTH, PING, INFO)
 - Creates a `wsp` user with full access except dangerous commands
 
-### Restricted Stream Pattern ACL
+### Restricted Stream Pattern and CI Read ACL
 
-For more security, you can restrict the Exchange to only write to specific stream patterns:
+For more security, you can restrict the Exchange to only write to specific stream patterns and read specific CI keys:
 
 ```
-# Exchange user with restricted stream pattern access
-user exchange on ><exchange-password> ~exchange:stream:* -@all +xadd +auth +ping +info
+# Exchange user with restricted stream pattern and CI read access
+user exchange on ><exchange-password> ~exchange:stream:* ~CI:* -@all +xadd +get +auth +ping +info
 ```
 
-This configuration only allows the Exchange to write to streams with keys matching the pattern `exchange:stream:*`.
+This configuration:
+- Allows the Exchange to write to streams with keys matching the pattern `exchange:stream:*`
+- Allows the Exchange to read keys matching the pattern `CI:*` (Credit Inventory)
 
 ### Extended Stream Operations ACL
 
 If the Exchange needs to perform more complex stream operations:
 
 ```
-# Exchange user with extended stream operations
-user exchange on ><exchange-password> ~exchange:stream:* -@all +xadd +xrange +xlen +xread +xgroup +xreadgroup +xack +xclaim +xpending +auth +ping +info
+# Exchange user with extended stream operations and CI read access
+user exchange on ><exchange-password> ~exchange:stream:* ~CI:* -@all +xadd +xrange +xlen +xread +xgroup +xreadgroup +xack +xclaim +xpending +get +auth +ping +info
 ```
 
 This configuration allows the Exchange to:
 - Write to streams (XADD)
 - Read from streams (XRANGE, XLEN, XREAD)
 - Work with consumer groups (XGROUP, XREADGROUP, XACK, XCLAIM, XPENDING)
+- Read Credit Inventory values (GET)
 - Perform basic connection operations (AUTH, PING, INFO)
 
 ### Testing ACL Configuration
@@ -146,6 +154,9 @@ redis-cli -h <replica-host> -p <replica-port> -a <exchange-password> --user exch
 
 # Test writing to a stream
 redis-cli -h <replica-host> -p <replica-port> -a <exchange-password> --user exchange XADD exchange:stream:test * field1 value1
+
+# Test reading a CI value
+redis-cli -h <replica-host> -p <replica-port> -a <exchange-password> --user exchange GET CI:user123:BTC
 
 # Test a disallowed command (should fail)
 redis-cli -h <replica-host> -p <replica-port> -a <exchange-password> --user exchange SET key value
@@ -303,7 +314,7 @@ flowchart LR
     WSP_REDIS -->|"Persistence"| WSP_DISK
     WSP_REDIS -->|"Replicate"| REPLICA
     REPLICA -->|"Persistence"| REPLICA_DISK
-    EXCHANGE -->|"Write to Streams Only\nvia Special ACL"| REPLICA
+    EXCHANGE -->|"Write to Streams\nRead CI Values"| REPLICA
     WSP -->|"Subscribe"| REPLICA
 ```
 
@@ -322,7 +333,7 @@ flowchart LR
     WSP[WSP Components] -->|"Read/Write"| WSP_REDIS
     WSP -->|"Subscribe"| REPLICA
     
-    EXCHANGE[Exchange Components] -->|"Write to Streams Only"| REPLICA
+    EXCHANGE[Exchange Components] -->|"Write to Streams\nRead CI Values"| REPLICA
 ```
 
 *Figure 4: Community Edition replication strategy*
@@ -383,6 +394,7 @@ find $BACKUP_DIR -name "redis_backup_*.rdb.gz" -mtime +7 -delete
 | **Command Latency** | Time to execute commands | 1ms | 10ms |
 | **Replication Lag** | Delay between master and replicas | 5s | 30s |
 | **Stream Operations** | Rate of XADD operations | Varies by implementation | Varies by implementation |
+| **CI Read Operations** | Rate of GET operations on CI keys | Varies by implementation | Varies by implementation |
 | **Rejected Connections** | Connections rejected due to limits | > 0 | > 10/min |
 | **ACL Rejected Commands** | Commands rejected by ACL | > 0 | > 10/min |
 | **Stream Length** | Number of entries in key streams | > 10,000 | > 100,000 |
@@ -413,6 +425,7 @@ find $BACKUP_DIR -name "redis_backup_*.rdb.gz" -mtime +7 -delete
 |-------|----------------|-----------|
 | **ACL Rejections** | Incorrect ACL configuration | Review ACL rules, check command permissions |
 | **Replica Not Accepting Writes** | `replica-read-only` set to yes | Set `replica-read-only no` in replica config |
+| **CI Values Not Readable** | Missing GET permission in ACL | Add +get permission and ~CI:* key pattern to ACL |
 | **High Memory Usage** | Too many keys, large values | Increase maxmemory, review key expiration policy |
 | **Slow Performance** | CPU bottleneck, disk I/O | Optimize persistence settings, increase io-threads |
 | **Connection Failures** | Network issues, authentication | Check firewall rules, verify credentials |
@@ -594,7 +607,9 @@ Implement robust error handling:
 Proper Redis configuration is essential for a successful Redis Mirror Community Edition implementation. Key considerations include:
 
 1. **Stream-Writeable Replica**: Configure the replica with `replica-read-only no` and proper ACL rules
-2. **ACL Configuration**: Restrict Exchange access to only stream writing operations
+2. **ACL Configuration**: 
+   - Restrict Exchange access to only stream writing operations
+   - Allow Exchange to read CI values
 3. **Stream Processing**: Implement robust consumer groups with proper error handling
 4. **Security**: Configure authentication, ACLs, and network security
 5. **Performance**: Tune memory, connection, and I/O settings
