@@ -1,6 +1,6 @@
-# Redis Mirror Documentation
+# REDIS Mirror - Documentation
 
-Welcome to the Redis Mirror Community Edition documentation. This wiki provides comprehensive technical documentation for the Redis Mirror concept, focusing on workflow and integration rather than code-level details.
+Welcome to the RREDIS Mirror, the open standard for Off-Exchange and credit-based communication. This wiki provides comprehensive technical documentation for the REDIS Mirror concept, focusing on workflow and integration.
 
 ```mermaid
 flowchart TD
