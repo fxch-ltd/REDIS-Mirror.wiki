@@ -1,6 +1,6 @@
 # REDIS Mirror - Documentation
 
-Welcome to the RREDIS Mirror, the open standard for Off-Exchange and credit-based communication. This wiki provides comprehensive technical documentation for the REDIS Mirror concept, focusing on workflow and integration.
+Welcome to the REDIS Mirror, the open standard for Off-Exchange and credit-based communication. This wiki provides comprehensive technical documentation for the REDIS Mirror concept, focusing on workflow and integration.
 
 ```mermaid
 flowchart TD
@@ -23,7 +23,7 @@ flowchart TD
     EXCHANGE -->|Read CI Values| REPLICA
     WSP -->|Subscribe to| REPLICA
     
-    subgraph "Redis Mirror CE"
+    subgraph "REDIS Mirror CE"
         WSP_REDIS
         REPLICA
     end
@@ -32,43 +32,43 @@ flowchart TD
 ## Documentation Sections
 
 ### Overview
-- Introduction - Comprehensive introduction to Redis Mirror
-- Core Concepts - Fundamental concepts of Redis Mirror
-- Business Benefits - Benefits for exchanges, WSPs, and users
+- Introduction - Comprehensive introduction to REDIS Mirror
+- Core Concepts - Fundamental concepts of REDIS Mirror
+- Business Benefits - Benefits for exchanges, WSPs, and Users
 
-### Models
-- 1:1 Off-Exchange Model - Implementation model for Redis Mirror
+### Reference Model
+- 1:1 "Off-Exchange" Model - OES Implementation with REDIS Mirror
 
 ### Integration Guide
 - Architecture - System architecture overview
-- Redis Configuration - Redis setup requirements with stream-writeable replica
-- Exchange Integration - Integration guide for exchanges
-- WSP Integration - Integration guide for WSPs
+- Configuration - Redis setup requirements with stream-writeable replica
+- Exchange - Integration guide for exchanges
+- WSP - Integration guide for WSPs
 
-### Workflow Documentation
+### Workflow
 - Integration Flows - Detailed flow diagrams
-- Settlement Process - Settlement process documentation
-- Error Handling - Error handling guidance
+- Settlement - Settlement process documentation
+- Error Handling - Error handling guide
 - Scaling Considerations - Performance and scaling guidance
 
 ### Reference
-- Data Structures - Data structures used in Redis Mirror
-- API Reference - API reference for Redis Mirror
-- Redis Keys - Redis key standards and best practices
+- Data - Data structures used in REDIS Mirror
+- API - API reference for REDIS Mirror
+- Keys - Redis key standards and best practices
 
 ### Appendix
 - Glossary - Definitions of terms used in the documentation
 - FAQ - Answers to common questions
-- Example Scenarios - Example scenarios illustrating Redis Mirror in action
+- Examples - Example scenarios illustrating REDIS Mirror in action
 
-## Key Features of Redis Mirror
+## Key Features of REDIS Mirror
 
-Redis Mirror focuses on these key features:
+REDIS Mirror focuses on these key features:
 
-1. **Stream-Writeable Replica**: A special Redis replica configuration that allows the Exchange to write to stream keys and read CI values
+1. **Stream-Writeable Replica**: A special Redis replica configuration that allows Exchanges to read and write to streams + read Credit Inventory "CI" key values
 2. **ACL Security**: Advanced Access Control Lists that restrict Exchange access to specific operations
-3. **1:1 Pledge Model**: Assets pledged at WSP are mirrored at the exchange
-4. **Simplified Architecture**: Streamlined deployment with WSP Redis and stream-writeable replica
+3. **1:1 Pledge Model**: Assets pledged from WSP get mirrored at the Exchange
+4. **Architecture**: Streamlined deployment with WSP Redis and stream-writeable replica
 
 ```mermaid
 flowchart LR
@@ -82,15 +82,15 @@ flowchart LR
 
 ## Getting Started
 
-If you're new to Redis Mirror, we recommend starting with the Introduction to understand the basic concepts and benefits. Then, explore the 1:1 Off-Exchange Model to understand the implementation approach.
+If you're new to REDIS Mirror, we recommend starting with the Introduction to understand the basic concepts and benefits. Then, explore the 1:1 Off-Exchange Model to understand the implementation approach.
 
-For technical teams looking to implement Redis Mirror, the Integration Guide provides detailed information on system architecture, Redis configuration with stream-writeable replica, and integration steps for both exchanges and WSPs.
+For technical teams looking to implement REDIS Mirror, the Integration Guide provides detailed information on system architecture, Redis configuration with stream-writeable replica, and integration steps for both exchanges and WSPs.
 
 The Redis Configuration document contains detailed instructions for setting up the stream-writeable replica with the correct ACL configuration.
 
 ## About This Documentation
 
-This documentation is designed to be a comprehensive guide to Redis Mirror, including:
+This documentation is designed to be a comprehensive guide to REDIS Mirror, including:
 
 - Conceptual overviews
 - Implementation model
