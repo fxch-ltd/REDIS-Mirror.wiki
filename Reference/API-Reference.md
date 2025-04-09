@@ -1,10 +1,10 @@
 # Redis Mirror API Reference
 
-This document provides a comprehensive reference for the Redis Mirror API. It covers the various Redis key patterns, stream operations, and data formats used in the Redis Mirror system.
+This document provides a comprehensive reference for the Redis Mirror API. It covers the various Redis key patterns, stream operations, and data formats used in the REDIS Mirror system.
 
 ## API Overview
 
-Redis Mirror provides several APIs for different components of the system:
+REDIS Mirror provides several APIs for different components of the system:
 
 1. **Redis Stream API**: Used for event sourcing and processing
 2. **Credit Inventory API**: Used for tracking pledged assets and obligations
@@ -27,11 +27,11 @@ flowchart TD
 
 ## Redis Stream API
 
-The Redis Stream API is the primary mechanism for event sourcing and processing in the Redis Mirror system.
+The Redis Stream API is the primary mechanism for event sourcing and processing in the REDIS Mirror system (Credit Request and Credit Response).
 
 ### Stream Structure
 
-Redis Streams follow a standardized naming convention:
+Redis Streams follow a standardised naming convention:
 
 ```
 mirror:{operation}:{type}
