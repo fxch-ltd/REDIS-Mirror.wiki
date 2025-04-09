@@ -1,18 +1,18 @@
-# Business Benefits of Redis Mirror
+# Business Benefits of REDIS Mirror
 
-Redis Mirror provides significant business benefits to all participants in the cryptocurrency trading ecosystem. This document outlines these benefits for each stakeholder group and compares Redis Mirror to existing solutions.
+REDIS Mirror provides significant business benefits to all participants in the cryptocurrency trading ecosystem. This document outlines these benefits for each stakeholder group and compares REDIS Mirror to existing solutions.
 
 ## Benefits for Exchanges
 
 ### 1. Simplified Integration Landscape
 
-**Before Redis Mirror:**
-- Custom integration required for each custodian
+**Before REDIS Mirror:**
+- Custom integration required for each WSP/custodian
 - Multiple API specifications to maintain
-- Significant development resources needed for each new custodian
+- Significant development resources needed for each new WSP/custodian
 
-**With Redis Mirror:**
-- One standard integration works with multiple custodians
+**With REDIS Mirror:**
+- One standard integration works with multiple WSP/custodians
 - Consistent API and data model
 - Minimal additional work to support new custodians
 
@@ -36,28 +36,29 @@ flowchart LR
 
 ### 2. Reduced Operational Complexity
 
-- Standardized workflows for pledge management
-- Consistent settlement processes
+- Familiar Redis technology with extensive company resource internal knowledge
+- Standardised workflows for pledge management
+- Simplified settlement processes with no User dependency
 - Unified monitoring and alerting
-- Simplified troubleshooting
+- Simpler troubleshooting
 
 ### 3. Enhanced Risk Management
 
 - Clear visibility into credit exposure
-- Standardized settlement status tracking
+- Transparent one-sided settlement status tracking
 - Consistent reconciliation processes
 - Improved compliance reporting
 
 ### 4. Competitive Advantage
 
-- Ability to offer off-exchange trading to more clients
-- Faster onboarding of new custodian relationships
+- Ability to offer off-exchange trading to many more Users
+- Faster additions of new WSP/custodian relationships
 - Enhanced trading options for institutional clients
 - Differentiation in a crowded market
 
 ### 5. Cost Reduction
 
-- Lower development costs (one integration vs. many)
+- Lower development costs (one standard integration vs. many bespoke)
 - Reduced maintenance overhead
 - Decreased operational support requirements
 - More efficient use of engineering resources
@@ -66,35 +67,35 @@ flowchart LR
 
 ### 1. Enhanced Value Proposition
 
-- Offer trading capabilities without asset transfers
+- Easier to convince Exchanges to integrate with a non-proprietary re-usable standard
+- Offer Users off-Exchange trading capabilities protecting their asset
 - Maintain custody while enabling trading
-- Provide additional services to clients
-- Increase stickiness of client relationships
+- Open future additional services to clients
 
 ### 2. Operational Efficiency
 
-- Standardized exchange connections
-- Automated pledge and settlement processes
+- Standardised Exchange connections
+- Automated pledge with simple settlement process
 - Consistent monitoring and reporting
 - Reduced manual intervention
 
 ### 3. Expanded Exchange Connectivity
 
-- Connect to multiple exchanges with one integration
-- Faster time-to-market for new exchange relationships
-- Simplified maintenance of exchange connections
+- Connect to multiple Exchanges with one standard integration
+- Faster time-to-market for new Exchange relationships
+- Simplified maintenance of Exchange connections
 - Broader trading options for clients
 
 ### 4. Competitive Differentiation
 
+- Attract new TradFi safety-conscious clients
 - Offer advanced trading capabilities
-- Maintain security focus while enabling trading
 - Provide more comprehensive services
-- Attract trading-focused clients
+- Close the gap with competitors
 
 ### 5. Revenue Opportunities
 
-- Potential for transaction fees on pledges
+- Potential for transaction fee deal models on pledges
 - Value-added services around trading
 - Premium offerings for institutional clients
 - Increased assets under custody
