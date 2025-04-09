@@ -1,10 +1,10 @@
-# Redis Mirror Community Edition System Architecture
+# REDIS Mirror System Architecture
 
-This document provides a comprehensive overview of the Redis Mirror Community Edition system architecture, detailing how the various components interact to enable off-exchange integration between exchanges and custodians.
+This document provides a comprehensive overview of the REDIS Mirror system architecture, detailing how the various components interact to enable off-exchange integration between Exchanges and WSP/custodians.
 
 ## High-Level Architecture
 
-Redis Mirror Community Edition implements a streamlined architecture that enables real-time synchronization of asset balances and credit information between Wallet Service Providers (WSPs) and exchanges.
+REDIS Mirror implements a streamlined architecture that enables real-time synchronisation of asset balances and credit information between Wallet Service Providers (WSPs/Custodians) and Exchanges.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
     SETTLEMENT_SYS -->|"Settlement Status"| EX_ADAPTER
 ```
 
-*Figure 1: High-level Redis Mirror Community Edition architecture*
+*Figure 1: High-level REDIS Mirror architecture*
 
 ## Component Architecture
 
@@ -65,11 +65,11 @@ flowchart LR
 
 #### Key WSP Components:
 
-1. **User Interface**: Provides the interface for users to pledge and unpledge assets
+1. **User Interface**: Provides the interface for Users to pledge and un-pledge assets
 2. **Vault Manager**: Manages the secure storage of assets in dedicated pledge vaults
-3. **Pledge Service**: Processes pledge and unpledge requests
+3. **Pledge Service**: Processes pledge and un-pledge requests
 4. **Redis Adapter**: Handles communication with the Redis layer
-5. **Settlement Service**: Manages the settlement process at End-of-Day
+#5. **Settlement Service**: Manages the settlement process at End-of-Day#
 
 ### Exchange Components
 
@@ -102,7 +102,7 @@ flowchart LR
 3. **Account Service**: Updates user account balances based on credit changes
 4. **Trading Service**: Enables trading with credited assets
 5. **Settlement Service**: Manages the settlement process at End-of-Day
-6. **Reconciliation Engine**: Verifies that [assets - credits] ≥ 0 for settlement
+6. **Reconciliation Engine**: Verifies [assets - credits] for settlement, compares CI regularly with internal Credit record
 
 ### Redis Layer Components
 
@@ -213,7 +213,7 @@ sequenceDiagram
 
 ## Security Architecture
 
-Redis Mirror Community Edition implements a comprehensive security architecture to protect assets and ensure the integrity of the system.
+REDIS Mirror implements a comprehensive security architecture to protect assets and ensure the integrity of the system.
 
 ### Network Security
 
@@ -279,7 +279,7 @@ flowchart TD
 
 ## Redundancy and Reliability
 
-Redis Mirror Community Edition includes basic redundancy and reliability features.
+REDIS Mirror includes basic redundancy and reliability features.
 
 ### Basic Redundancy
 
@@ -345,7 +345,7 @@ flowchart TD
 
 ## Integration Points
 
-Redis Mirror Community Edition provides several key integration points for exchanges and WSPs.
+REDIS Mirror provides several key integration points for exchanges and WSPs.
 
 ### WSP Integration Points
 
@@ -395,7 +395,7 @@ flowchart LR
 
 ## Performance Architecture
 
-Redis Mirror Community Edition is designed to handle high throughput and low latency requirements.
+REDIS Mirror is designed to handle high throughput and low latency requirements.
 
 ### Performance Optimization
 
@@ -418,7 +418,7 @@ flowchart TD
 
 ## Monitoring and Observability
 
-Redis Mirror Community Edition includes basic monitoring and observability capabilities.
+REDIS Mirror includes basic monitoring and observability capabilities.
 
 ### Monitoring Architecture
 
@@ -460,7 +460,7 @@ flowchart TD
 
 ## Stream-Writeable Replica Architecture
 
-The key architectural feature of Redis Mirror Community Edition is the stream-writeable replica configuration.
+The key architectural feature of REDIS Mirror is the stream-writeable replica configuration.
 
 ```mermaid
 flowchart TD
@@ -494,17 +494,17 @@ flowchart TD
 
 ## Summary
 
-The Redis Mirror Community Edition architecture provides a streamlined, secure, and efficient foundation for implementing off-exchange integration between exchanges and custodians. The architecture leverages Redis as a communication layer, with clear separation of responsibilities between WSPs and exchanges.
+The Redis Mirror Community Edition architecture provides a streamlined, secure, and efficient foundation for implementing off-exchange integration between Exchanges and Custodians. The architecture leverages Redis as a communication layer, with clear separation of responsibilities between WSPs and Exchanges.
 
 Key architectural characteristics include:
 - Simplified design with WSP Redis and stream-writeable replica
-- Special ACL configuration allowing Exchange to write only to streams
+- Special ACL configuration allowing Exchange to read Keys and streams, but only write to streams
 - Real-time synchronization of asset balances and credit information
 - Secure communication and storage of assets
-- Clear integration points for WSPs and exchanges
+- Clear integration points for WSPs and Exchanges
 - Basic monitoring and observability
 
-This architecture enables the implementation of the 1:1 Off-Exchange model, providing a straightforward approach for organizations looking to implement Redis Mirror.
+This architecture enables the implementation of the 1:1 Off-Exchange model, providing a straightforward approach for organisations looking to leverage their knowledge of Redis.
 
 ---
 
