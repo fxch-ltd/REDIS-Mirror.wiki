@@ -267,13 +267,15 @@ USDt:CI
 The "lobster basket" policy for Pledge Vaults ensures:
 - Users cannot remove pledged assets without WSP permission
 - Exchanges can call on Pledges unconditionally
-- This creates a secure, one-way commitment that protects all parties
+
+In essence, this is a one-way unconditional commitment that protects Exchange's real cash loan. Like TradFi Pledges, it does not protect User from Exchange fraudulent appropriation, but User has the right to withdraw balances anytime which would exposes Exchange unduly if executing the pledge was conditional.
+Note: that Exchange takes the risk of WSP Pledge policies or software malfunction
 
 ### Redis ACL Security
 
-The Community Edition uses a special Redis ACL configuration that:
-- Allows the Exchange to write only to stream keys on the replica
-- Restricts the Exchange from accessing other Redis commands
+REDIS Mirror uses a special Redis ACL configuration that:
+- Allows the Exchange to write only to stream keys (Credit Response strem) on the replica
+- Restricts the Exchange from accessing other Redis commands (read-only)
 - Maintains security while enabling the necessary communication
 
 Example ACL configuration:
@@ -284,26 +286,26 @@ user exchange on ><exchange-password> ~* -@all +xadd +auth +ping +info
 ### Settlement Risk Mitigation
 
 The settlement process includes several risk mitigation measures:
-- Sequential settlement (BOUGHT assets first, then SOLD assets)
-- Blockchain confirmation requirements
-- Automated reconciliation
-- Alert mechanisms for incomplete settlements
+- User can withdraw ANY funds when he pleases
+- Exchange issues an informative Settlement Obligations report, can be basis for complaint or legal action
+- Blockchain confirmation proofs of transfers
+- Timed Alert mechanisms for incomplete of failed settlements
 
 ## Implementation Considerations
 
-When implementing the 1:1 Off-Exchange model, consider:
+When implementing the 1:1 Off-Exchange model, Exchange, WSP's and Custodians must consider:
 
 1. **Vault Structure**: How to structure and secure the pledge vaults
-2. **Settlement Timing**: Appropriate EoD times and settlement windows
-3. **Asset Support**: Which assets to support for pledging
-4. **Reconciliation Process**: How to automate and verify settlement
+2. **Settlement Timing**: Agree EoD times and settlement window (before triggering alerts)
+3. **Asset Support**: Which assets to support for pledging (Exchange will reject Credit Requests for unsupported assets)
+4. **Reconciliation Process**: How to automate and verify settlement (Exchange calculations)
 5. **Exception Handling**: Procedures for handling settlement failures
 6. **Reporting**: Compliance and operational reporting requirements
-7. **Redis Configuration**: Proper setup of the stream-writeable replica with correct ACL rules
+7. **Redis Configuration**: Proper setup of the stream-writable replica, with correct ACL rules and Key naming conventions
 
 ## Summary
 
-The 1:1 Off-Exchange Non-Custodial Pledge Model provides a straightforward implementation of Redis Mirror that enables users to trade on exchanges using assets that remain securely held at their WSP. This model offers significant benefits in terms of security, capital efficiency, and operational simplicity, making it an excellent starting point for organizations looking to implement Redis Mirror.
+The 1:1 Off-Exchange Non-Custodial Pledge Model is a REDIS Mirror standard implementation that enables Users to trade on Exchanges using assets that remain securely held at their WSP/Custodians. This model offers significant benefits in terms of security and operational simplicity, making it an excellent use case for organisations looking to implement REDIS Mirror.
 
 ---
 
