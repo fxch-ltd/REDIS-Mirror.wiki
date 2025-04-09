@@ -1,12 +1,12 @@
-# 1:1 Off-Exchange Non-Custodial Pledge Model (Level 0)
+# 1:1 Off-Exchange Non-Custodial Pledge Model
 
-The 1:1 Off-Exchange model is the foundational implementation of Redis Mirror, providing a straightforward approach for users to trade on exchanges using assets that remain securely held at their Wallet Service Provider (WSP).
+The 1:1 Off-Exchange model is the foundational implementation of REDIS Mirror, providing a straightforward approach for WSPs or Custodians to offer their Users to trade on exchanges using assets that remain securely held in their Wallets or Custody account.
 
 ## Overview
 
-In this model, a user of a Redis Mirror-compliant wallet or custodian can "pledge" a portion of their assets to an exchange in a 1:1 ratio without transferring them. The pledge, being treated as "As-Good-As-Cash," allows the exchange to mirror these assets in the user's account for trading purposes.
+In this model, a User of a REDIS Mirror-compliant Wallet or Custodian can "pledge" a portion of their assets to a designated Exchange in a 1:1 ratio without transferring them. The pledge, being treated "As-Good-As-Cash," allows the Exchange to "mirror" these assets in the User's Exchange account for trading purposes.
 
-A real transfer of assets at an agreed End-of-Day (EoD) is expected to settle the trading activity of the user.
+A real daily transfer of assets at a mutually agreed End-of-Day (EoD) is expected to settle the trading activity of the user.
 
 ```mermaid
 flowchart LR
@@ -35,16 +35,24 @@ flowchart LR
 
 ## Key Characteristics
 
-- **Direct Relationship**: Direct pledge relationship between user, WSP, and exchange
-- **1:1 Ratio**: Assets pledged at WSP are mirrored exactly 1:1 at the exchange
-- **No Leverage**: This model does not provide leverage (hence "Level 0")
-- **Direct Settlement**: Settlement occurs directly between the WSP and exchange
-- **Asset Segregation**: Each user's pledged assets are tracked separately
-- **Stream-Writeable Replica**: Exchange can write to stream keys on the Redis replica
+- **Direct Relationship**: Direct pledge relationship between User, WSP, and Exchange
+- **1:1 Ratio**: Assets pledged at WSP are mirrored exactly 1:1 at the Exchange
+- **No Leverage**: This model does not provide leverage (Exchange can offer it internally)
+- **Direct Settlement**: Settlement occurs directly between the WSP and Exchange
+- **Asset Segregation**: Each User's pledge reserves (locks) assets for 1 and one only Exchange
+- **Stream-Writeable Replica**: Exchange can read and write to stream keys on the Redis replica
 
 ## Detailed Workflow
 
 ### Pledge Process
+
+User operates his Wallet or instructs his Custodian:
+
+1. User selects part of his assets he wants to pledge
+2. User designate an Exchange to pledge his selected assets to
+3. System uses Redis stream to inform Exchange of Pledge and request equivalent Credit
+4. Exchange responds (accept or reject Credit Request) via a Redis stream
+5. System records Credit Inventory (if accepted) in a CI Key
 
 ```mermaid
 sequenceDiagram
@@ -76,14 +84,13 @@ sequenceDiagram
 
 *Figure 2: Pledge process sequence with stream-writeable replica*
 
-### Trading Process
+### Trading
 
-Once assets are pledged and credited to the user's exchange account:
+Once assets are credited to User's master/funding Exchange account:
 
-1. User moves credited assets where needed to trade (Spot or Derivatives, Options, Margin)
-2. If User trades Spot, they decrease their SOLD asset balances and augment BOUGHT assets
-3. If User trades Derivatives, they generate realized and unrealized P&L
-4. All trading activity is tracked for settlement at the agreed EoD time
+1. User moves credited assets where needed (Spot, Derivatives, Options or Margin account)
+2. User trades generate asset increse/decrease, realized and unrealized P&L like usual
+3. All asset balances (including Credited assets) are changing until mutually agreed the EoD time
 
 ### Settlement Process
 
@@ -120,51 +127,51 @@ sequenceDiagram
 
 The settlement process follows these steps:
 
-1. At agreed EoD time, Exchange sums all BOUGHT and SOLD assets plus Derivatives realized negative P&L
-2. Exchange produces/sends a Settlement report using an official EoD price to mark-to-market Derivatives
-3. WSP transfers all BOUGHT assets to Funding, then withdraws them to User's whitelisted Exit address
-4. Once withdrawal(s) are confirmed on the Blockchain, WSP deposits all SOLD assets plus negative realized Derivatives P&L at EoD marked-to-market to User's Funding account at Exchange
-5. On receiving assets, Exchange automatically subtracts deposits from existing credits
-6. Exchange marks all day's negative ledger entries (SOLD assets, fees, withdrawals etc.) as "settled" for every asset where [assets - credits] >= 0
-7. Exchange records day's Settlement as complete when ALL [assets - credits] >= 0 for that day
-8. Exchange creates an alert if Settlement is not complete after an agreed time beyond EOD elapsed
+1. At the agreed EoD time, Exchange snapshots all User asset balances
+2. Exchange records Settlement Obligations for all assets which have Credit Inventory (CI): Asset(Balance) - Asset(CI) < 0
+3. Exchange sends a Settlement Obligation report to User's e-Mail
+4. Exchange uses WSP-provided API to call (transfer) the above owed assets to User's whitelisted master/funding account*
+5. WSP decreases CI values with the above calls on Pledged assets (transfers)
+6. On transfer completion, Exchange verifies its own credit records match Redis Credit Inventories CI Key values
+7. When ALL Settlement Obligations are blockchain confirmed, Exchange records day's Settlement as complete
+8. Exchange sends "settlement complete" e-Mail report to User
 
 ## Role-Based Responsibilities
 
 ### Exchange Responsibilities
 
-1. Credits assets to User's Funding accounts and records in double-entry a Credit Inventory when WSP sends a User "Pledge request" relayed via REDIS Mirror
-2. Agrees and sets bespoke EoD time and settlement window (e.g. 5pm New York; 2h) per User
-3. Decreases Credit Inventory automatically when assets are deposited in User's account Funding
-4. Marks all day's ledger entries as Settled when all [assets - pledges] >= 0
-5. Records when Settlement is complete for compliance and statistics
-6. Writes to stream keys on the Redis replica using special ACL permissions
+1. Respond to Credit Requests and credit assets to User's Funding account if "accepted"
+2. Keep internal records of credit given to User, check vs. Credit Inventory (CI) Key
+3. Agree and set bilaterally EoD time for each User (e.g. 5pm New York; 5pm London or 5pm Hong Kong)
+4. Decrease internal credit records automatically when assets are called from Pledge account
+4. Mark and report settlement is complete when all owed assets transfers are in
 
-### WSP Responsibilities
 
-1. Creates a dedicated Pledge Vault for each Exchange partner
-2. Creates "lobster basket" Policies for Pledge Vaults requiring Exchange permission for User to unlock funds, but allowing Exchange to call on Pledge unconditionally
-3. Transmits User's pledge/un-pledge requests to Exchange using REDIS Mirror
-4. Generates and sends a Settlement report to User and Exchange at EoD
-5. At agreed EoD, transfers User's Net BOUGHT assets to their Exchange Funding account
-6. Withdraws Net BOUGHT assets from Funding account to User's designated (whitelisted) Exit address
-7. When withdrawal transactions are confirmed on the blockchain, transfers SOLD assets and negative Derivatives P&L from pledge vault to Funding
-8. Subscribes to stream events written by the Exchange on the Redis replica
+### WSP or Custodian Responsibilities
+
+1. Create a dedicated Pledge Vault for each Exchange partner
+2. Establish policies for Pledge Vaults allowing Exchange to call on Pledge assets unconditionally but requiring Exchange permission to remove funds (un-pledge)
+3. Transmit User's pledge/un-pledge (credit requests) to Exchange using Redis Stream
+4. Record Credit Inventory (CI) in Redis when Exchange accepts Credit Requests
+5. When Exchange pulls on pledged funds (settlement), decrease Credit Inventory (CI) in Redis accordingly
 
 ### User Responsibilities
 
-1. Reconciles Settlement report with trades and checks when Settlement is complete
-2. Tops-up their WSP Pledge Vaults as needed
-3. Ensures sufficient assets are available for settlement
+1. Reconcile Settlement Obligation report, check when Settlement is complete
+2. Top-up WSP Pledge Vaults as needed
+3. Withdraw funds anytime (or continuously) to match own risk policies*
+
+* All funds on Exchange account "belong" to User, including those credited by Exchange (Pledge is "as-good-as-cash"). User is encouraged to remove proceeds of his trading whenever amounts reach his risk policies: no need to wait for settlement time.
 
 ## Credit Inventory Management
 
 All adjustments of "Credit" are subject to Exchange approvals:
-- Exchange would reject decrease requests greater than the User's Available Inventory (AI) intentionally made available in the master
-- The User can dispose of all balances credited to them since settlement is guaranteed by the pledge
+- When User tries to un-pledge funds, Exchange checks "Available Inventory" intentionally made available in his Master/Funding account
+- If Exchange accepts, it decreases User's real inventory and its own internal credit record equally
+- WSP adjusts down CI Keys accordingly
 
 Example notation:
-- BTC balance = assets credited by Exchange, plus proceeds of BUY BTC trades, BTC rebates etc.
+- BTC balance = assets credited by Exchange, plus proceeds of BUY/SELL BTC trades, BTC rebates etc.
 - BTC:CI = Credit Inventory recorded as BTC owed by User and guaranteed by the WSP's lock
 
 ## Example Workflow
@@ -181,21 +188,21 @@ USDt
 USDt:CI                             
 ```
 
-The Exchange credits 10 BTC to the User's Funding account and records a corresponding -10 BTC in the Credit Inventory (CI).
+The Exchange credits 10 BTC to the User's Funding account and records a corresponding -10 BTC in its own credit records. WSP records a similar value in Credit Inventory (CI) Key.
 
-### Step 2: User Sells BTC for USDt
+### Step 2: Trading - User Sells BTC for USDt
 
 ```
         Funding           Spot      
-BTC                     10 -6       
-BTC:CI   -10    (this is a trade)
+BTC                     10 -6 (this is a trade)
+BTC:CI   -10                        
 USDt                   +420,000     
 USDt:CI                             
 ```
 
 The User sells 6 BTC for 420,000 USDt (at 70,000 per BTC). The Spot account now shows 4 BTC remaining and 420,000 USDt gained.
 
-### Step 3: Settlement Part 1 - WSP Transfers BOUGHT USDt
+### Step 3: Withdrawal - User Transfers his BOUGHT USDt to his Master/Funding
 
 ```
         Funding           Spot    
@@ -205,9 +212,8 @@ USDt     +420,000  <--      0
 USDt:CI                             
 ```
 
-At settlement time, the WSP transfers the BOUGHT USDt (420,000) to the User's Funding account.
 
-### Step 4: Settlement Part 2 - User Withdraws USDt
+### Step 4: Withdrawal - User takes is USDt out (anytime)
 
 ```
         Funding           Spot      
@@ -217,55 +223,42 @@ USDt  (withdrawn)
 USDt:CI                              
 ```
 
-The User withdraws the 420,000 USDt to their external wallet.
+The User withdraws the 420,000 USDt to an external wallet (he could withdraw to re-pledge them if they wished to).
 
-### Step 5: Settlement Part 3 - WSP Deposits SOLD Assets
+### Step 5: Settlement - Exchange pulls on Pledge assets
 
 ```
         Funding           Spot      
-BTC       +6 <--          4         
+BTC       +6 <-- deposit   4        
 BTC:CI   -10                        
 USDt                                
 USDt:CI                             
 ```
 
-After the USDt withdrawal is confirmed on the blockchain, the WSP deposits 6 BTC (the SOLD assets) from the Pledge Vault to the User's Funding account at the Exchange.
+The Exchange pulls 6 BTC (the SOLD assets) from the Pledge Vault to the User's Funding account at the Exchange and reduces its internal credit records.
 
-### Step 6: Exchange Reduces Credit Inventory
+### Step 6: Settlement - Exchange (continued)
 
 ```
         Funding           Spot      
-BTC      6  -6 ↰           4        
-BTC:CI  -10 +6 ↲                    
+BTC      6  -6 ↰ <- offset  4       
+BTC:CI  -10 +6 ↲ <- decreased       
 USDt                                
 USDt:CI                             
 ```
 
-The Exchange immediately uses the deposited 6 BTC to reduce the pledge (Credit Inventory).
+The WSP uses the pulled assets (6 BTC) to reduce Credit Inventory (CI)
 
-### Step 7: User Moves Remaining BTC to Spot
+### Step 7: Settlement complete
 
 ```
           Funding           Spot    
-BTC                         +10     
-BTC:CI     -4                      
-USDt                                
+BTC                          4       
+BTC:CI     -4                        
+USDt                                 
 USDt:CI                              
 ```
 
-The User moves all BTC (6 from Funding + 4 from Spot) to their Spot account.
-
-### Step 8: Settlement Completion
-
-```
-        Funding           Spot      
-BTC       0               10         
-BTC:CI   -4 <- (is >=0)<- ↲         
-USDt                                
-USDt:CI                             
-```
-
-When User [assets - pledges] >= 0, Settlement is complete. In this case, the User has 10 BTC in total and owes 4 BTC (Credit Inventory), so the condition is met.
 
 ## Security
 
