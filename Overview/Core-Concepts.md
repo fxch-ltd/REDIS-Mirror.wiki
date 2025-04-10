@@ -1,17 +1,18 @@
-# Redis Mirror Core Concepts
+# REDIS Mirror Core Concepts
 
 This document explains the fundamental concepts that underpin the Redis Mirror standard. Understanding these core concepts is essential for implementing and working with Redis Mirror effectively.
 
 ## Credit Inventory (CI)
 
-The foundation of Redis Mirror is the concept of Credit Inventory (CI), which represents a temporary "loan" that an exchange provides to users while waiting for deferred settlement.
+The foundation of Redis Mirror is the concept of Credit Inventory (CI), which represents a temporary "loan" that an exchange provides to users while waiting for deferred settlement. In the case of the off-Exchange model, the loan is backed 1:1 by an existing asset locked to the exclusive benefit of the Exchange.
+The WSP/Custodian guarantees the application of rules to enforce the access and control of the locked funds.
 
 ### Key Characteristics of Credit Inventory
 
-- **Double-Entry Accounting**: CI is recorded using double-entry accounting principles
-- **Asset-Specific**: Each asset type has its own CI tracking
-- **Time-Bound**: CI is typically settled at the end of a trading day
-- **Guaranteed by Pledge**: CI is backed by assets pledged at a WSP
+- **Double-Entry Accounting**: CI is recorded to represent double-entry accounting principles
+- **Asset-Specific**: Each asset type has its own CI tracking value
+- **Time-Bound**: Used CI is expected to be settled at the end of each trading day
+- **"Guaranteed by"**: In the off-Exchange model, CI is backed by assets pledged (locked) at WSP/Custodian
 
 ```mermaid
 flowchart TD
@@ -26,19 +27,20 @@ flowchart TD
 
 ### Credit Inventory in Action
 
-When a user pledges assets through their WSP:
-1. The exchange credits the user's account with the pledged amount
-2. The exchange records a corresponding debit in the Credit Inventory
-3. This creates a balanced ledger entry that tracks the credit relationship
+User pledges assets through WSP:
+1. The WSP sends a Credit Request referring to the assets locked
+1. If accepted, Exchange credits User's account with real assets in equivalent amount
+2. Exchange records internally the corresponding credit given, Credit Inventory reflects the same
+3. Real assets credited and CI entry track the credit relationship
 
-During settlement:
-1. The WSP transfers assets to the exchange
-2. The exchange reduces the Credit Inventory accordingly
-3. This completes the credit cycle
+Settlement:
+1. Exchange pulls assets from WSP
+2. WSP reduces Credit Inventory accordingly (Exchange as well internally when transfer confirmed)
+3. Credit cycle is complete (CI = Real inventory)
 
 ## Pledge Model
 
-The pledge model allows users to designate assets held at a WSP for use in trading without transferring them to the exchange.
+The pledge model allows users to designate assets held at a WSP for use in trading on a specified Exchange without prior transfer (no pre-funding). Exchange accepts to "loan" assets as it trusts the WSP systems to reserve funds for its exclusive use.
 
 ### Pledge Process
 
@@ -71,13 +73,14 @@ sequenceDiagram
 ### "Lobster Basket" Security Pattern
 
 The pledge model implements a "lobster basket" security pattern for asset vaults:
-- Users cannot remove pledged assets without WSP/FXCH permission
-- Exchanges/FXCH can call on pledges unconditionally
-- This creates a secure, one-way commitment that protects all parties
+- Funds designated to pledge fall irrevocably under the Pledge policies
+- Users cannot remove/dispose of pledged assets without WSP/Pledgee permission
+- Exchange can call on assets pledged unconditionally
+- Model reproduces existing standard TradFi pledge agreements
 
 ## Settlement Workflows
 
-Settlement is the process of reconciling trading activity by transferring actual assets to fulfill obligations created during trading.
+Settlement is the process of resetting the loans that Exchange extended by transferring locked assets to fulfill obligations created during trading (SOLD assets).
 
 ### Settlement Process
 
@@ -120,17 +123,18 @@ flowchart LR
     CHECK -->|No| ALERT[Generate Alert]
 ```
 
-*Figure 4: Settlement reconciliation pattern*
+*Figure 4: Settlement obligations calc.*
 
-Settlement reconciliation follows a strict pattern:
-- Compare actual assets against credit inventory
-- Verify that [assets - credits] ≥ 0 for each asset
-- Mark entries as settled when condition is met
-- Generate alerts for unresolved discrepancies
+Settlement obligations:
+- Compare User's actual asset balances against Credit Inventory
+- Identify owed amounts at agreed settlement time: [assets - credits]
+- Record and report settlement complete when all owed asset transfers are complete
+- Generate alerts and manage unresolved discrepancies
 
-## Redis Mirroring Concept
+## "Mirroring" Concept
 
-The Redis Mirror standard uses Redis distributed cache technology to synchronize state between systems.
+REDIS Mirror uses Redis distributed cache technology to synchronize state between systems allowing both Exchange and WSP to read and write locally.
+The WSP operates a Redis master, the Exchange operates on a Redis replica installed in it's own AWS zone.
 
 ### Mirror State Pattern
 
@@ -142,21 +146,21 @@ flowchart LR
 *Figure 5: Mirror state pattern*
 
 Key aspects of the mirroring concept:
-- Asset balances at WSPs are reflected ("mirrored") at exchanges
+- Asset balances at WSP are reflected ("mirrored") at Exchange
 - The state is kept in sync through Redis cache updates
 - This allows for a non-custodial approach where assets remain at the WSP but can be used for trading
 
 ### Redis as Communication Layer
 
 Redis serves as the communication layer between participants, offering:
+- **Reliability**: Rock solid replication and persistence capabilities
 - **Performance**: High-throughput, low-latency communication
 - **Simplicity**: Well-understood technology with broad adoption
 - **Flexibility**: Support for various data structures and patterns
-- **Reliability**: Robust replication and persistence capabilities
 
 ### Standardized Key Structure
 
-Redis Mirror uses a standardized key structure:
+REDIS Mirror uses a key structure convention:
 
 ```
 custodian:uid:assetid:chainid:b_address:c_requestid:c_request:ci
@@ -164,44 +168,14 @@ custodian:uid:assetid:chainid:b_address:c_requestid:c_request:ci
 
 This structure:
 - Enables consistent access patterns across implementations
-- Makes integration straightforward for exchanges
+- Makes integration straightforward for Exchanges
 - Provides clear namespace separation
 - Eliminates the need for complex mappings
 
-## Cross-Exchange Unification
-
-The FXCH leveraged model extends Redis Mirror to support unified accounts across multiple exchanges.
-
-### Unified Account Model
-
-```mermaid
-flowchart TD
-    FXCH[FXCH] -->|Credit Request| EX1[Exchange 1]
-    FXCH -->|Credit Request| EX2[Exchange 2]
-    FXCH -->|Credit Request| EX3[Exchange 3]
-    
-    USER[User] -->|Pledge| FXCH
-    
-    EX1 -->|Trading| USER
-    EX2 -->|Trading| USER
-    EX3 -->|Trading| USER
-    
-    FXCH -->|Settlement| EX1
-    FXCH -->|Settlement| EX2
-    FXCH -->|Settlement| EX3
-```
-
-*Figure 6: Unified account model*
-
-Key aspects of cross-exchange unification:
-- FXCH acts as an intermediary between users and multiple exchanges
-- Portfolio margin calculations determine credit allocation across venues
-- Centralized settlement process simplifies reconciliation
-- Users benefit from capital efficiency across trading venues
 
 ## Publish-Subscribe Pattern
 
-Redis Mirror leverages the publish-subscribe pattern for communication between participants:
+REDIS Mirror leverages the publish-subscribe pattern for communication between participants:
 
 ```mermaid
 flowchart LR
@@ -219,7 +193,7 @@ This pattern enables:
 - Scalable communication architecture
 - Event-driven processing
 
-## Credit Limit Pattern
+## Credit control Pattern
 
 ```mermaid
 flowchart TD
@@ -230,8 +204,8 @@ flowchart TD
 
 *Figure 8: Credit limit pattern*
 
-The system enforces credit limits through:
-- Validation of all credit increase requests
+The system can enforce Credit limits through:
+- Validation by Exchange of all credit increase requests
 - Rejection of requests exceeding agreed limits
 - Immediate processing of credit decrease requests
 - Regular review of established limits
@@ -264,8 +238,7 @@ These core concepts form the foundation of the Redis Mirror standard:
 1. **Credit Inventory (CI)**: The accounting mechanism for tracking credit relationships
 2. **Pledge Model**: The approach for securing assets while enabling trading
 3. **Settlement Workflows**: The processes for reconciling trading activity
-4. **Redis Mirroring**: The technology for synchronizing state between systems
-5. **Cross-Exchange Unification**: The extension for unified accounts across venues
+4. **Redis mirroring**: The technology for synchronizing state between systems
 6. **Publish-Subscribe Pattern**: The communication model for real-time updates
 7. **Credit Limit Pattern**: The approach for managing risk
 8. **Connector Pattern**: The architecture for multi-participant integration
@@ -277,4 +250,3 @@ Understanding these concepts provides the foundation for implementing and workin
 **Next:**
 - Business Benefits - Explore the business advantages of Redis Mirror
 - 1:1 Off-Exchange Model - Learn about the basic implementation model
-- FXCH Leveraged Model - Explore the advanced implementation model
