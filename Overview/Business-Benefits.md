@@ -141,20 +141,20 @@ flowchart LR
 
 ### Proprietary Off-Exchange Solutions
 
-| Aspect | Proprietary Solutions | Redis Mirror |
+| Aspect | Proprietary Solutions | REDIS Mirror |
 |--------|----------------------|--------------|
 | **Integration Effort** | High (custom per provider) | Low (one standard) |
 | **Maintenance** | Complex (multiple APIs) | Simple (one protocol) |
 | **Scalability** | Limited (1:1 relationships) | High (many-to-many) |
 | **Flexibility** | Varies by provider | Consistent across providers |
-| **Settlement** | Provider-specific | Standardized process |
+| **Settlement** | Provider-specific | Standardised process |
 | **Security Model** | Varies by implementation | Consistent "lobster basket" |
-| **Transparency** | Often limited | Clear, standardized reporting |
+| **Transparency** | Often limited | Clear, standardised reporting |
 | **Cost** | Higher (multiple integrations) | Lower (single integration) |
 
 ### Traditional Custody Transfers
 
-| Aspect | Traditional Transfers | Redis Mirror |
+| Aspect | Traditional Transfers | REDIS Mirror |
 |--------|----------------------|--------------|
 | **Asset Movement** | Physical transfer to exchange | Assets remain at custodian |
 | **Counterparty Risk** | High exposure to exchange | Limited exposure |
