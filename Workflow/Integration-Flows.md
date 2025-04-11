@@ -1,10 +1,10 @@
-# Redis Mirror Integration Flows
+# REDIS Mirror Workflows
 
-This document provides detailed information about the integration flows in Redis Mirror, focusing on how different components interact with each other through Redis streams and keys.
+This document provides detailed information about workflows in REDIS Mirror, focusing on how different components interact with each other through Redis streams and keys.
 
 ## Overview
 
-Redis Mirror facilitates communication between Wallet Service Providers (WSPs), Exchanges, and other components through Redis streams and keys. These integration flows enable real-time event processing, credit management, and settlement operations.
+REDIS Mirror facilitates communication between Wallet Service Providers (WSPs) and Exchanges through Redis streams and keys. These workflows enable real-time event processing, credit management, and settlement operations.
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,7 @@ flowchart TD
 
 ## Credit Management Flow
 
-The Credit Change Management flow is a critical integration point between WSPs/FXCH and Exchanges, enabling the dynamic adjustment of Credit Inventory based on user actions and market conditions.
+The Credit Change Management flow is a critical integration point between WSPs and Exchanges, enabling the dynamic adjustment of Credit Inventory based on User actions and Exchange responses.
 
 ```mermaid
 sequenceDiagram
@@ -48,44 +48,44 @@ sequenceDiagram
 
 ### Credit Request Validation
 
-Exchanges must validate credit requests based on the following criteria:
+Exchanges must validate credit requests based on the at least the following criteria:
 
 #### For Credit Increases (Positive `c_change`):
 
 1. Verify the custodian is recognized and approved
-2. Confirm the account UID relates to a regular User or approved L2 account
+2. Confirm the account UID relates to an approved User master/funding account
 3. Verify the Exchange offers credit in the requested asset
-4. Ensure the increase is within risk parameters agreed with the Exchange
-5. For Level 0 (not applicable for L2), verify the wallet address contains at least the amount in the CI field
+4. Ensure the increase is within risk parameters agreed by Exchange
+5. Verify the wallet address contains at least the amount in the CI field
 
 #### For Credit Decreases (Negative `c_change`):
 
 1. Verify the custodian is recognized and approved
-2. Confirm the account UID relates to a regular User or approved L2 account
-3. Verify the Exchange offers credit in the requested asset
-4. Ensure there is enough inventory in the target account to support the CI decrease
+2. Confirm the account UID relates to an approved User master/funding account
+3. Verify that there is a positive credit record in the requested asset
+4. Ensure there is enough real inventory in the target master/funding account to support the CI decrease
 
 ### Request and Response Flow
 
-1. **Credit Request**: WSP/FXCH publishes a message to `mirror:credit:request` stream
+1. **Credit Request**: WSP publishes a message to `mirror:credit:request` stream
 2. **Acknowledgement**: Exchange acknowledges receipt of the message (not approval)
 3. **Validation**: Exchange performs validation checks based on request type
 4. **Credit Response**: Exchange publishes decision to `mirror:credit:response` stream
-5. **Processing**: 
-   - If accepted, Exchange updates user account and CI records
-   - If rejected, reason is provided in the response
+5. **Processing**:
+   - If accepted, Exchanges updates user account, WSP modifies CI record
+   - If rejected, reason is provided in the response pledge is inlocked
 
 ### Credit Request Stream Format
 
 ```json
 {
-  "custodian": "ledger",
+  "custodian": "fireblocks",
   "request_id": "12h456k89",
   "uid": "295478",
   "timestamp": 1723629590,
   "asset": "usdt",
-  "c_change": "+20000",
-  "ci": "120000",
+  "c_change": "+200000",
+  "ci": "1200000",
   "chain": "Ethereum",
   "address": "12btB5jnZii5seBtuAVYCmD2f3n4nKGZEv"
 }
@@ -95,21 +95,21 @@ Exchanges must validate credit requests based on the following criteria:
 
 ```json
 {
-  "custodian": "ledger",
+  "custodian": "fireblocks",
   "request_id": "12h456k89",
   "uid": "295478",
   "timestamp": 1723643156,
   "asset": "usdt",
-  "c_change": "+20000",
-  "ci": "120000",
+  "c_change": "+200000",
+  "ci": "1200000",
   "status": "accepted",
-  "reject_reason": ""
+  "reject_reason": "n.a."
 }
 ```
 
 ## Settlement Process Flow
 
-The settlement process involves communication between the Exchange and WSP to reconcile trading activity and transfer assets appropriately.
+The settlement process involves communication between the Exchange and WSP to settle the day's trading activity and move assets appropriately.
 
 ```mermaid
 sequenceDiagram
@@ -120,10 +120,6 @@ sequenceDiagram
     
     Note over Exchange: End of Day Processing
     Exchange->>Exchange: Generate settlement report for each user
-    
-    loop For each user
-        Exchange->>Redis: XADD settlement:stream:{user_id} * type settlement report_id {report_id} timestamp {timestamp} data {settlement_data}
-    end
     
     WSP->>Redis: XREAD BLOCK 0 STREAMS settlement:stream:{user_id} $
     Redis->>WSP: Return settlement stream entries
@@ -176,7 +172,7 @@ sequenceDiagram
 
 ## Automatic CI Decrease During Settlement
 
-During the settlement process, assets deposited into the Master Funding account automatically reduce the Credit Inventory:
+During the settlement process, assets pulled by Exchange towards the User's master/funding account reduce the Credit Inventory (both in Exchange internal books and CI Key):
 
 ```mermaid
 flowchart TD
@@ -220,12 +216,12 @@ sequenceDiagram
 ### Settlement Reply Integration Considerations
 
 1. **Reliability**:
-   - WSPs should persistently store settlement requests until acknowledged
+   - WSPs should monitor asset pull requests until blockchain confirmed
    - Exchanges should implement idempotent settlement processing
-   - Both parties should handle retry logic for failed settlements
+   - Both parties should handle retry logic for failed settlement pulls
 
 2. **Reconciliation**:
-   - WSPs should reconcile settlement responses against their records
+   - WSPs should reconcile pull requests against CI changes
    - Discrepancies should be flagged for manual review
    - Automated reconciliation processes should be implemented for efficiency
 
@@ -237,18 +233,19 @@ sequenceDiagram
 ### Example Settlement Flow
 
 1. Exchange accepted a Credit Request User made for 10 BTC:
-   - Exchange Lends 10 BTC in user Master Funding account
-   - Exchange records a BTC CI of 10
+   - Exchange Lends 10 BTC in user master/funding account
+   - WSP records a BTC CI of 10
 2. User SELLS 10 BTC/USDt @ 60,000
 3. Settlement process:
-   - Custodian withdraws 600,000 USDt
-   - Custodian Deposits 10 BTC to Exchange Master Funding account
-4. 10 BTC received into Master Funding get immediately offset from outstanding 10 BTC CI
-5. Final balances: BTC = 0 & USDt = 0, all Exchange CI = 0
+   - User withdraws 600,000 USDt anytime during the day
+   - Exchange pulls 10 BTC from WSP into User's master/funding account
+   - WSP changes BTC:CI value to 0
+4. 10 BTC received into Master Funding get immediately offset from outstanding 10 BTC credit in Exchange's books
+5. Final balances reconciled: BTC balance = 0, USDt = 0, all Asset CI = 0
 
 ## Event Handling Flow
 
-Redis Mirror uses Redis Streams for event handling, enabling real-time communication between components.
+REDIS Mirror uses Redis Streams for event handling, enabling real-time communication between components.
 
 ```mermaid
 sequenceDiagram
@@ -283,31 +280,6 @@ sequenceDiagram
 }
 ```
 
-## Integration Considerations
-
-### Error Handling
-
-Implement robust error handling for all integration flows:
-
-```mermaid
-flowchart TD
-    A[Error Handling] --> B1[Retry Logic]
-    A --> B2[Dead Letter Queue]
-    A --> B3[Monitoring]
-    A --> B4[Alerting]
-    
-    B1 --> C1[Exponential Backoff]
-    B1 --> C2[Max Retry Count]
-    
-    B2 --> D1[Unprocessable Messages]
-    B2 --> D2[Manual Review]
-    
-    B3 --> E1[Stream Metrics]
-    B3 --> E2[Processing Latency]
-    
-    B4 --> F1[Critical Errors]
-    B4 --> F2[SLA Violations]
-```
 
 ### Idempotency
 
@@ -319,31 +291,13 @@ Ensure all operations are idempotent to prevent duplicate processing:
 
 ### Security
 
-Implement security measures for all integration flows:
+Implement security measures for all workflows:
 
 1. Validate all incoming messages against security policies
 2. Use ACLs to restrict access to streams and keys
 3. Encrypt sensitive data in transit and at rest
 4. Implement authentication and authorization for all operations
 
-### Performance
-
-Optimize performance for high-throughput scenarios:
-
-1. Use batching for high-volume operations
-2. Implement stream trimming to prevent unbounded growth
-3. Use consumer groups for parallel processing
-4. Monitor and tune Redis performance
-
-## Integration Testing
-
-Test all integration flows thoroughly:
-
-1. Unit tests for individual components
-2. Integration tests for component interactions
-3. End-to-end tests for complete flows
-4. Performance tests for high-throughput scenarios
-5. Chaos tests for resilience and recovery
 
 ---
 
