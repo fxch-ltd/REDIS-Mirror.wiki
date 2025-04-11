@@ -1,10 +1,10 @@
-# Exchange Integration Guide for Redis Mirror
+# Exchange Integration Guide for REDIS Mirror
 
 This document provides a comprehensive step-by-step guide for exchanges to integrate with the Redis Mirror standard. It covers implementation details, code patterns, testing procedures, and operational considerations.
 
 ## Integration Overview
 
-Integrating an exchange with Redis Mirror involves several key components:
+Integrating an exchange with REDIS Mirror involves several key components:
 
 ```mermaid
 flowchart TD
@@ -287,7 +287,7 @@ class RedisAdapter:
 
 ### Step 3: Implement Credit Manager
 
-The Credit Manager handles credit inventory and processes pledge requests:
+The Credit Manager handles credit inventory and processes Credit Requests:
 
 ```mermaid
 flowchart TD
@@ -775,11 +775,10 @@ class TestRedisAdapter(unittest.TestCase):
 
 ### Monitoring
 
-Implement comprehensive monitoring for the Redis Mirror integration:
+Implement comprehensive monitoring for the REDIS Mirror integration:
 
 1. **Key Metrics to Monitor**:
    - Credit request rate and success/failure ratio
-   - Settlement request rate and success/failure ratio
    - Credit inventory levels
    - Redis connection pool utilization
    - Event processing latency
@@ -800,7 +799,7 @@ Implement robust error handling:
    - Queue failed operations for retry
 
 2. **Logging**:
-   - Log all Redis Mirror events with appropriate context
+   - Log all REDIS Mirror events with appropriate context
    - Include correlation IDs for tracing
    - Log performance metrics for monitoring
 
@@ -855,7 +854,7 @@ Use this checklist to ensure a complete implementation:
 
 ## Summary
 
-Integrating an exchange with Redis Mirror involves several key components:
+Integrating an exchange with REDIS Mirror involves several key components:
 - Redis client for communication
 - Redis Adapter for stream event handling and reading CI values
 - Credit Manager for credit request processing
