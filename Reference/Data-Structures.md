@@ -1,6 +1,6 @@
-# Redis Mirror Data Structures
+# REDIS Mirror Data Structures
 
-This document provides a comprehensive reference for the data structures used in Redis Mirror. Understanding these data structures is essential for implementing and extending the Redis Mirror standard.
+This document provides a comprehensive reference for the data structures used in Redis Mirror. Understanding these data structures is essential for implementing and extending the REDIS Mirror standard.
 
 ## Overview
 
@@ -24,7 +24,7 @@ flowchart TD
     LOGICAL_DS -->|"Types"| ASSET[Asset]
 ```
 
-*Figure 1: Redis Mirror data structure overview*
+*Figure 1: REDIS Mirror data structure overview*
 
 ## Redis Data Structures
 
@@ -84,7 +84,6 @@ Sorted sets are used to store ordered collections of items with scores, such as 
 **Example:**
 
 ```
-ZADD settlement:queue 1680566400 '{"custodian_id":"acme","exchange_id":"binance","timestamp":1680566400}'
 ZADD rate_limit:custodian:acme 1680566400 '{"operation":"pledge","count":1}'
 ZADD user:123:recent_pledges 1680566400 '{"asset_id":"BTC","amount":"1.5"}'
 ```
@@ -98,7 +97,6 @@ Streams are used to store append-only collections of items with automatic ID gen
 ```
 XADD custodian:acme:stream * type pledge user_id 123 asset_id BTC amount 1.5
 XADD exchange:binance:stream * type credit user_id 123 asset_id BTC amount 1.5
-XADD settlement * type initiated custodian_id acme exchange_id binance
 ```
 
 ## Logical Data Structures
@@ -107,7 +105,7 @@ Redis Mirror defines several logical data structures that are mapped to the unde
 
 ### Pledge
 
-A pledge represents a user's commitment to lock assets at their WSP for use on an exchange.
+A pledge represents a user's locked assets at their WSP for exclusive use on a designated Exchange.
 
 ```mermaid
 classDiagram
@@ -141,7 +139,7 @@ ZADD custodian:{custodianId}:user:{userId}:pledges {createdAt} "{id}"
 
 ### Credit Inventory
 
-Credit inventory represents the credit extended to a user or custodian by an exchange.
+Credit inventory represents the credit extended by Exchange to a User.
 
 ```mermaid
 classDiagram
@@ -215,7 +213,7 @@ ZADD custodian:{custodianId}:exchange:{exchangeId}:settlements {settlementDate} 
 
 ### User
 
-User represents a user of the system, either at a WSP or an exchange.
+User represents a user of the system, either at a WSP or an Exchange.
 
 ```mermaid
 classDiagram
@@ -601,8 +599,8 @@ def get_pledge(redis_client, pledge_id):
 
 Redis Mirror uses a variety of Redis data structures to represent and manage the state of the system. The key data structures include:
 
-1. **Pledge**: Represents a user's commitment to lock assets at their WSP
-2. **Credit Inventory**: Represents the credit extended to a user or custodian by an exchange
+1. **Pledge**: Represents a user's commitment to lock assets at their WSP to the unique benefit of a designated Exchange
+2. **Credit Inventory**: Represents the credit extended to a User by an Exchange
 3. **Settlement**: Represents the reconciliation of trading activity at the end of the day
 4. **User**: Represents a user of the system
 5. **Asset**: Represents a digital asset that can be pledged and traded
