@@ -15,7 +15,7 @@
 
 ## ⚙️ Operational Workflows
 - [Pledge Process](Pledge-Process)
-- [Credit Inventory Management](Credit-Inventory-Management.md)
+- [Credit Inventory Management](Credit-Inventory-Management)
 - [Settlement Process](Settlement)
 
 ## 📈 Infrastructure & Deployment
