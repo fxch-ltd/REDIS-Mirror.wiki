@@ -18,7 +18,7 @@ This scenario describes how Alice, whose BTC is held in custody by Fireblocks, u
    - Binance credits Alice’s internal account in its own system.
    - Fireblocks updates the CI key in Redis to reflect the granted credit.
 
-See [Credit Inventory Management](../Credit-Inventory-Management.md) for technical details, Redis key structure, and event flows.
+See [Credit Inventory Management](../Credit-Inventory-Management) for technical details, Redis key structure, and event flows.
 
 ```mermaid
 sequenceDiagram
@@ -119,5 +119,5 @@ sequenceDiagram
 These scenarios demonstrate the full lifecycle of pledging, credit issuance, trading, and settlement. For implementation details, consult:
 
 - [Pledge Process](../Pledge-Process)
-- [Credit Inventory Management](../Credit-Inventory-Management.md)
+- [Credit Inventory Management](../Credit-Inventory-Management)
 - [Settlement Process](../Settlement)
