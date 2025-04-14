@@ -8,9 +8,9 @@
 - [Business Benefits](Business-Benefits)
 
 ## 🔧 Implementation Guide
-- [System Architecture](System-Architecture)
+- [System Architecture](Integration/Architecture)
 - [Redis Configuration](Redis-Configuration)
-- [Exchange Integration Guide](Exchange-Integration)
+- [Exchange Integration Guide](Integration/Exchange-Integration)
 - [WSP Integration Guide](WSP-Integration)
 
 ## ⚙️ Operational Workflows
@@ -29,6 +29,6 @@
 - [Data Structures](Data)
 
 ## 📚 Appendix
-- [Example Scenarios](Example-Scenarios)
-- [FAQ](FAQ)
-- [Glossary](Glossary)
+- [Example Scenarios](Appendix/Example-Scenarios)
+- [FAQ](Appendix/FAQ)
+- [Glossary](Appendix/Glossary)
