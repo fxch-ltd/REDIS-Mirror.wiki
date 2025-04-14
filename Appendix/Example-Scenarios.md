@@ -74,44 +74,47 @@ This scenario shows what happens when a pledge is initiated but not used for tra
 
 ### Step 1: Bob Pledges Funds to Kraken
 
-1. Bob holds ETH in his wallet at Ledger Enterprise.
+1. Bob holds ETH in his wallet at Fireblocks.
 2. Bob initiates a pledge to Kraken for 10 ETH.
-3. Ledger locks the ETH in a pledge vault and publishes a Credit Request to Kraken.
+3. Fireblocks locks the ETH in a pledge vault and publishes a Credit Request to Kraken.
 4. Kraken accepts the pledge and grants Bob trading credit.
-5. Ledger updates the CI key with the new credit information.
+5. Fireblocks records the granted credit in the CI key in Redis.
+
+See [Credit Inventory Management](../Credit-Inventory-Management) for a full explanation of CI mechanics and reconciliation roles.
 
 ```mermaid
 sequenceDiagram
     participant Bob
-    participant Ledger
+    participant Fireblocks
     participant Kraken
 
-    Bob->>Ledger: Pledge ETH to Kraken
-    Ledger->>Kraken: Publish Credit Request
-    Kraken-->>Ledger: Accept
-    Ledger->>Redis: Update CI Key
+    Bob->>Fireblocks: Pledge ETH to Kraken
+    Fireblocks->>Kraken: Publish Credit Request
+    Kraken-->>Fireblocks: Accept
+    Fireblocks->>Redis: Update CI Key
 ```
 
 ### Step 2: Bob Changes His Mind
 
-1. Before placing any orders, Bob decides he wants to trade elsewhere.
-2. Bob submits an un-pledge request in the Ledger app.
-3. Ledger publishes a new Credit Request (un-pledge) to Kraken.
+1. Before placing any orders, Bob decides to cancel the pledge.
+2. Bob submits an un-pledge request in the Fireblocks app.
+3. Fireblocks publishes a new Credit Request (un-pledge) to Kraken.
 4. Kraken acknowledges and accepts the un-pledge.
-5. Ledger updates the CI key to reflect the reduced credit.
-6. The ETH is unlocked from the pledge vault and returned to Bob’s control.
+5. Fireblocks updates the CI key to reflect the reduced credit, and the ETH is unlocked.
+
+Un-pledge flows follow the same logic and responsibility split outlined in the [Credit Inventory Management](../Credit-Inventory-Management) page.
 
 ```mermaid
 sequenceDiagram
     participant Bob
-    participant Ledger
+    participant Fireblocks
     participant Kraken
 
-    Bob->>Ledger: Request un-pledge
-    Ledger->>Kraken: Publish un-pledge request
-    Kraken-->>Ledger: Accept
-    Ledger->>Redis: Update CI Key
-    Ledger->>Ledger: Unlock pledged ETH
+    Bob->>Fireblocks: Request un-pledge
+    Fireblocks->>Kraken: Publish un-pledge request
+    Kraken-->>Fireblocks: Accept
+    Fireblocks->>Redis: Update CI Key
+    Fireblocks->>Fireblocks: Unlock pledged ETH
 ```
 
 ---
@@ -120,4 +123,5 @@ These scenarios demonstrate the full lifecycle of pledging, credit issuance, tra
 
 - [Pledge Process](../Pledge-Process)
 - [Credit Inventory Management](../Credit-Inventory-Management)
-- [Settlement Process](../Settlement)
+- [Settlement Process](../Settlement-Process)
+

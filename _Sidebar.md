@@ -19,8 +19,8 @@
 - [Settlement Process](Settlement-Process)
 
 ## 📈 Infrastructure & Deployment
-- [Scaling & Performance](Scaling-Considerations)
-- [Monitoring & Observability](Scaling-Considerations)
+- [Scaling & Performance](Scaling-Performance)
+- [Monitoring & Observability](Monitoring-Observability)
 - [Security Model](Security-Model)  <!-- placeholder, still missing -->
 
 ## 💡 Technical Reference
