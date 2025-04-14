@@ -8,7 +8,7 @@
 - [Business Benefits](Business-Benefits)
 
 ## 🔧 Implementation Guide
-- [System Architecture](Architecture)
+- [System Architecture](System-Architecture)
 - [Redis Configuration](Redis-Configuration)
 - [Exchange Integration Guide](Exchange-Integration)
 - [WSP Integration Guide](WSP-Integration)
