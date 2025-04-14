@@ -1,8 +1,8 @@
 # REDIS Mirror Wiki
 
 ## 🧭 Overview
-- [Home](Overview/Home)
-- [Introduction](Overview/Introduction)
+- [Home](Home)
+- [Introduction](Introduction)
 - [Core Concepts](Overview/Core-Concepts)
 - [1:1 Off-Exchange Model](Overview/1-1-Off-Exchange-Model)
 - [Business Benefits](Overview/Business-Benefits)
