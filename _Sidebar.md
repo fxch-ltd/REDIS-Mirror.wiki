@@ -1,7 +1,12 @@
 # REDIS Mirror Wiki
 
-## 🧭 Overview
+## 🧭 Home
 - [Introduction](home)
+
+## ⚙️ Operational Workflows
+- [Credit Inventory Management](credit-inventory-management)
+- [Pledge Process](pledge-process)
+- [Settlement Process](settlement-process)
 
 ## 🔧 Implementation Guide
 - [Architecture](architecture)
@@ -10,12 +15,7 @@
 - [Redis Keys](redis-keys)
 - [WSP Integration](wsp-integration)
 
-## ⚙️ Operational Workflows
-- [Credit Inventory Management](credit-inventory-management)
-- [Pledge Process](pledge-process)
-- [Settlement Process](settlement-process)
-
-## 📈 Infrastructure & Deployment
+## 📈 Deployment & Infrastructure
 - [Error Handling](error-handling)
 - [Monitoring & Observability](monitoring-observability)
 - [Scaling Considerations](scaling-considerations)
@@ -26,7 +26,7 @@
 - [API Reference](api-reference)
 - [Data Structures](data-structures)
 
-## 📚 Appendix
+## 📚 Appendix & Additional Resources
 - [Example Scenarios](example-scenarios)
 - [FAQ](faq)
 - [Glossary](glossary)
