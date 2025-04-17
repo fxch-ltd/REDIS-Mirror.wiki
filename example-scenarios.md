@@ -18,7 +18,7 @@ This scenario describes how Alice, whose BTC is held in custody by Fireblocks, u
    - Binance credits Alice’s internal account in its own system.
    - Fireblocks updates the CI key in Redis to reflect the granted credit.
 
-See [Credit Inventory Management](../Credit-Inventory-Management) for technical details, Redis key structure, and event flows.
+See [Credit Inventory Management](credit-inventory-management) for technical details, Redis key structure, and event flows.
 
 ```mermaid
 sequenceDiagram
@@ -47,13 +47,11 @@ sequenceDiagram
     Binance->>Binance: Match order and update internal balances
 ```
 
-### Step 3: Binance Settles Funds with Fireblocks
+### Step 3: Settlement Between Binance and Fireblocks
 
-1. At end-of-day (or when a predefined threshold is met), Binance initiates a settlement process.
-2. Binance prepares an instruction to Fireblocks to release or move the BTC corresponding to Alice’s trade.
-3. Fireblocks validates the settlement instruction and debits Alice’s pledge vault.
-4. Fireblocks executes the asset transfer to the counterparty or to a settlement address provided by Binance.
-5. Binance clears Alice’s internal credited balance.
+Binance initiates a settlement once thresholds are met. Fireblocks validates the settlement instruction and processes the asset release.
+
+For detailed flows, keys, and validation logic, see [Settlement Process](settlement-process).
 
 ```mermaid
 sequenceDiagram
@@ -80,7 +78,7 @@ This scenario shows what happens when a pledge is initiated but not used for tra
 4. Kraken accepts the pledge and grants Bob trading credit.
 5. Fireblocks records the granted credit in the CI key in Redis.
 
-See [Credit Inventory Management](../Credit-Inventory-Management) for a full explanation of CI mechanics and reconciliation roles.
+See [Credit Inventory Management](credit-inventory-management) for a full explanation of CI mechanics and reconciliation roles.
 
 ```mermaid
 sequenceDiagram
@@ -102,7 +100,7 @@ sequenceDiagram
 4. Kraken acknowledges and accepts the un-pledge.
 5. Fireblocks updates the CI key to reflect the reduced credit, and the ETH is unlocked.
 
-Un-pledge flows follow the same logic and responsibility split outlined in the [Credit Inventory Management](../Credit-Inventory-Management) page.
+Un-pledge flows follow the same logic and responsibility split outlined in the [Credit Inventory Management](credit-inventory-management) page.
 
 ```mermaid
 sequenceDiagram
@@ -121,7 +119,7 @@ sequenceDiagram
 
 These scenarios demonstrate the full lifecycle of pledging, credit issuance, trading, and settlement. For implementation details, consult:
 
-- [Pledge Process](../Pledge-Process)
-- [Credit Inventory Management](../Credit-Inventory-Management)
-- [Settlement Process](../Settlement-Process)
+- [Pledge Process](pledge-process)
+- [Credit Inventory Management](credit-inventory-management)
+- [Settlement Process](settlement-process)
 
