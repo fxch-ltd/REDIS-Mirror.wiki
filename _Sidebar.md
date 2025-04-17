@@ -1,6 +1,10 @@
 # REDIS Mirror Wiki
 
-- [🏠 Home](home)
+## 🏠 Overview
+- [Introduction](home)
+- [Business Benefits](business-benefits)
+- [1:1 "Off‑Exchange" Model](1-1-off-exchange-model)
+- [Core Concepts](core-concepts)
 
 ## ⚙️ Operational Workflows
 - [Pledge Process](pledge-process)
