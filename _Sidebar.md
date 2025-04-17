@@ -4,16 +4,16 @@
 - [Introduction](home)
 
 ## ⚙️ Operational Workflows
-- [Credit Inventory Management](credit-inventory-management)
 - [Pledge Process](pledge-process)
+- [Credit Inventory Management](credit-inventory-management)
 - [Settlement Process](settlement-process)
 
 ## 🔧 Implementation Guide
 - [Architecture](architecture)
-- [Exchange Integration](exchange-integration)
-- [Redis Configuration](redis-configuration)
 - [Redis Keys](redis-keys)
 - [WSP Integration](wsp-integration)
+- [Exchange Integration](exchange-integration)
+- [Redis Configuration](redis-configuration)
 
 ## 📈 Deployment & Infrastructure
 - [Error Handling](error-handling)
@@ -23,11 +23,12 @@
 - [Security Model](security-model)
 
 ## 💡 Technical Reference
-- [API Reference](api-reference)
 - [Data Structures](data-structures)
+- [API Reference](api-reference)
 
 ## 📚 Appendix & Additional Resources
 - [Example Scenarios](example-scenarios)
 - [FAQ](faq)
 - [Glossary](glossary)
+
 
