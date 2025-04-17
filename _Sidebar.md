@@ -1,7 +1,6 @@
 # REDIS Mirror Wiki
 
-## 🧭 Home
-- [Introduction](home)
+- [🏠 Home](home)
 
 ## ⚙️ Operational Workflows
 - [Pledge Process](pledge-process)
@@ -10,25 +9,24 @@
 
 ## 🔧 Implementation Guide
 - [Architecture](architecture)
-- [Redis Keys](redis-keys)
-- [WSP Integration](wsp-integration)
 - [Exchange Integration](exchange-integration)
+- [WSP Integration](wsp-integration)
 - [Redis Configuration](redis-configuration)
+- [Redis Keys](redis-keys)
 
 ## 📈 Deployment & Infrastructure
-- [Error Handling](error-handling)
 - [Monitoring & Observability](monitoring-observability)
 - [Scaling Considerations](scaling-considerations)
 - [Scaling Performance](scaling-performance)
+- [Error Handling](error-handling)
 - [Security Model](security-model)
 
 ## 💡 Technical Reference
-- [Data Structures](data-structures)
 - [API Reference](api-reference)
+- [Data Structures](data-structures)
 
 ## 📚 Appendix & Additional Resources
 - [Example Scenarios](example-scenarios)
 - [FAQ](faq)
 - [Glossary](glossary)
-
 
