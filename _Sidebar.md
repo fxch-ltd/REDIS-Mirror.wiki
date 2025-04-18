@@ -2,8 +2,7 @@
 
 ## 🏠 Overview
 - [Introduction](home)
-- [Business Benefits](business-benefits)
-- [1:1 "Off‑Exchange" Model](1-1-off-exchange-model)
+- [1:1 "Off‑Exchange" Model](1-1-off-exchange-model)
 - [Core Concepts](core-concepts)
 
 ## ⚙️ Operational Workflows
@@ -21,7 +20,7 @@
 ## 📈 Deployment & Infrastructure
 - [Monitoring & Observability](monitoring-observability)
 - [Scaling Considerations](scaling-considerations)
-- [Scaling Performance](scaling-performance)
+- [Performance](performance)
 - [Error Handling](error-handling)
 - [Security Model](security-model)
 
@@ -33,4 +32,3 @@
 - [Example Scenarios](example-scenarios)
 - [FAQ](faq)
 - [Glossary](glossary)
-
