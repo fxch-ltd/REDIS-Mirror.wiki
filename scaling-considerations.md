@@ -25,9 +25,9 @@ These map 1‑for‑1 to the architecture diagrams in *Scaling Performance* :co
 | Signal | Rule of thumb | Typical Action |
 |--------|---------------|----------------|
 | **Redis memory** > 80 % | Eviction before OOM | Add shard / increase `maxmemory` |
-| **Command latency** > 1 ms p95 | Traders feel slippage | Split traffic with read‑replicas |
-| **Consumer lag** steadily rising | Settlement backlog > 5 min | Increase worker replicas |
-| **CI reconciliation** > 15 s | EoD jobs time‑out | Pin a dedicated Redis Cluster for CI |
+| **Command latency** > 1 ms p95 | Experiencing rec. retries | Split traffic with read‑replicas |
+| **Consumer lag** steadily rising | Settlement backlog > 1 min | Increase worker replicas |
+| **CI reconciliation** > 5 s | EoD jobs time‑out | Pin a dedicated Redis Cluster for CI |
 
 All thresholds are repeated in the **Cheat‑Sheet** for quick ops checks.
 
