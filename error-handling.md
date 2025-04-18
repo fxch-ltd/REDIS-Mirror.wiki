@@ -1,21 +1,21 @@
 # Error Handling
 
-This page explains how **REDIS Mirror** participants detect, report, and recover from failures.
+This page provides guidance on handling errors in the **REDIS Mirror** system. Proper error handling is essential for ensuring the reliability, security, and operational efficiency of the system.
 
-> 🛠️ For full retry/DLQ code, see [Extended Error Patterns](error-handling-extended-reference).  
-> 📈 For thresholds, see [Monitoring & Observability](monitoring-observability).
+> 🛠️ Extended retry/DLQ code lives in [Extended Error Patterns](error-handling-extended-reference).  
+> 📈 Monitoring thresholds in [Monitoring & Observability](monitoring-observability).
 
 ---
 
-## Guiding Principles
+## Error‑Handling Philosophy
 
 | # | Principle | Rationale |
 |---|-----------|-----------|
-| 1 | **Fail Gracefully** | Degrade safely |
-| 2 | **Clear Errors** | Precise, actionable |
-| 3 | **Consistency First** | CI updates are atomic |
-| 4 | **Self‑Healing** | Retry before paging Ops |
-| 5 | **Auditability** | Log to `mirror:error` |
+| 1 | **Fail Gracefully** | Minimise trading impact |
+| 2 | **Provide Clear Information** | Actionable errors for humans & machines |
+| 3 | **Maintain Consistency** | Atomic Redis updates, no half‑states |
+| 4 | **Enable Recovery** | Automatic retries, circuit breakers |
+| 5 | **Learn & Improve** | Failures logged to `mirror:error` for post‑mortem |
 
 ---
 
@@ -23,18 +23,43 @@ This page explains how **REDIS Mirror** participants detect, report, and recove
 
 ~~~mermaid
 flowchart TD
-    PLEDGE[Pledge Error] -->|"Type"| LIMIT[Credit Limit Exceeded]
+    PLEDGE[Pledge Process Error] -->|"Type"| INSUFFICIENT[Insufficient Assets]
+    PLEDGE -->|"Type"| VAULT[Vault Operation Failure]
+    PLEDGE -->|"Type"| LIMIT[Credit Limit Exceeded]
     PLEDGE -->|"Type"| TIMEOUT[Pledge Timeout]
-    LIMIT  -->|"Handle"| NOTIFY[Notify User]
-    TIMEOUT -->|"Handle"| RETRY[Retry With Back‑off]
+
+    INSUFFICIENT -->|"Handle"| NOTIFY1[Notify User]
+    VAULT -->|"Handle"| RETRY1[Retry Operation]
+    LIMIT -->|"Handle"| NOTIFY2[Notify User]
+    TIMEOUT -->|"Handle"| RETRY2[Retry with Backoff]
+
+    RETRY1 -->|"If Persistent"| ALERT1[Alert Ops]
+    RETRY2 -->|"If Persistent"| ALERT2[Alert Ops]
 ~~~
 
-*Figure 1 – pledge‑error taxonomy*
+*Figure 1 – pledge‑error taxonomy*
 
-### How to handle
+### Handling Guidelines
 
-- **Credit limit exceeded** – show limit, log attempt  
-- **Timeout** – back‑off ×3, page Ops if unresolved  
+- **Asset not supported**  
+  • Return clear error ‑ asset unsupported by Exchange  
+  • Verify against accepted‑assets list  
+  • Log attempt for analytics  
+
+- **Credit limit exceeded**  
+  • Report breached limit (per‑asset / total)  
+  • Suggest alternative pledge amount  
+  • Log attempt  
+
+- **Vault operation failure**  
+  • Retry vault lock with back‑off  
+  • Revert partial operations  
+  • Alert Ops if persistent  
+
+- **Pledge timeout**  
+  • Track request → exponential back‑off  
+  • Check system health  
+  • Page Exchange Ops after N retries  
 
 ---
 
@@ -42,18 +67,40 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-    SETTLEMENT[Settlement Error] -->|"Type"| TRANSFER[Transfer Failure]
-    SETTLEMENT -->|"Type"| RECONCILE[Reconciliation Gap]
-    TRANSFER   -->|"Handle"| RETRY[Retry Transfer]
-    RECONCILE  -->|"Handle"| MANUAL[Manual Rec]
+    SETTLEMENT[Settlement Error] -->|"Type"| INSUFFICIENT[Insufficient Assets]
+    SETTLEMENT -->|"Type"| TRANSFER[Transfer Failure]
+    SETTLEMENT -->|"Type"| RECONCILE[Reconciliation Failure]
+    SETTLEMENT -->|"Type"| TIMEOUT[Settlement Timeout]
+
+    INSUFFICIENT -->|"Handle"| NOTIFY1[Notify Parties]
+    TRANSFER -->|"Handle"| RETRY1[Retry Transfer]
+    RECONCILE -->|"Handle"| MANUAL[Manual Reconciliation]
+    TIMEOUT -->|"Handle"| EXTEND[Extend Window]
 ~~~
 
-*Figure 2 – settlement‑error taxonomy*
+*Figure 2 – settlement‑error taxonomy*
 
-1. **Transfer failure** – retry, notify, extend window  
-2. **Reconciliation gap** – retry → manual rec → dispute if needed  
+1. **Insufficient assets**  
+   • Identify shortfall (miner‑fee gaps may be tolerated)  
+   • Notify all parties; partial settlement if possible  
+   • Escalate if shortfall is substantial  
 
-> *Miner‑fee shortfalls stay unsettled until re‑pledged. Exchange should pre‑deduct fees.*
+2. **Transfer failure**  
+   • Retry with back‑off  
+   • Notify by e‑mail  
+   • Extend settlement window; log details  
+
+3. **Reconciliation failure**  
+   • Retry reconciliation (block confirmations may lag)  
+   • Manual rec with User  
+   • Escalate if discrepancy persists → dispute workflow  
+
+4. **Settlement timeout**  
+   • Extend window  
+   • Prioritise critical settlements  
+   • Escalate to Ops  
+
+> *Miner‑fee shortfalls remain unsettled until the User re‑pledges; Exchange should pre‑deduct fees.*
 
 ---
 
