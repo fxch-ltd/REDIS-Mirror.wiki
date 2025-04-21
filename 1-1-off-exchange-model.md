@@ -69,7 +69,7 @@ USDt:CI
 
 The User withdraws the 420,000 USDt to an external wallet (he could withdraw to re-pledge them if he wished to).
 
-### Step 5: Settlement - Exchange pulls on Pledge assets
+### Step 5: Settlement - Exchange pulls 6 out of the 10 Pledge BTCs
 
 ```
         Funding           Spot      

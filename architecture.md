@@ -2,63 +2,57 @@
 
 > _This page is the canonical reference for REDIS Mirror system architecture. Other pages may summarize concepts without repeating these diagrams._
 
-This document outlines the system-wide architecture of the REDIS Mirror model, including the roles of each participant, REDIS key strategy, and stream coordination mechanisms.
+This document outlines the system-wide architecture of the REDIS Mirror model, including participant roles, Redis key namespace, master‑replica deployment, and data flow.
 
 ---
 
 ## Components
 
+**User**  
+- Initiates pledges and trades directly via WSP or Exchange UI/API  
+- Monitors mirrored credit balances on the Exchange  
+- Withdraws or re‑pledges assets at will  
+
 **Wallet Service Provider (WSP)**  
-- Maintains pledged funds in secure vaults  
-- Issues `Credit Request` messages for pledging/un-pledging  
-- Maintains and updates the CI Key
+- Maintains pledged funds in secure vaults for the benefit of Exchange  
+- Issues `Credit Request` messages when User pledges/un-pledges  
+- Maintains and updates the CI keys  
 
 **Exchange**  
-- Consumes `Credit Request` messages  
-- Maintains its own internal credit record  
-- Initiates settlement upon trade execution
-
-**Redis**  
-- Serves as the central data layer and message bus  
-- Hosts the CI keys and Redis streams used for real-time communication  
-- Ensures data durability and ordering for auditability
+- Adjudicates on `Credit Request` messages  
+- Maintains its own internal credit records  
+- Initiates settlement upon trade execution  
 
 ---
 
-## Redis Namespace Strategy
+## Redis Master‑Replica Set
 
-All keys and streams are namespaced by WSP and Exchange:
+- **Master** node in the WSP region, with a **single Replica** in the Exchange's AWS region for low‑latency reads and failover  
+- Central data layer and message bus hosting CI keys and Redis streams  
+- Guarantees durability, ordering, and cross‑region resilience  
 
-- CI keys: `ci:<exchange>:<user_id>`
-- Streams: `credit-request:<exchange>`, `settlement:<exchange>`
+All keys and streams are namespaced by custodian and exchange:
 
-This structure ensures multi-party compatibility and clean isolation.
+- CI keys: `ci:<custodian>:<user_id>:<exchange>`  
+- Streams: `credit-request:<custodian>:<user_id>:<exchange>`  
 
 ---
 
 ## Data Flow Summary
 
-1. WSP locks funds and publishes a `Credit Request`  
-2. Exchange validates and accepts the request  
-3. WSP updates the CI key in Redis  
-4. Exchange enables trading using its internal credit ledger  
-5. Post-trade, Exchange sends a settlement request via Redis  
-6. WSP confirms and processes the asset transfer  
-7. WSP reduces the CI key to match asset movement
+1. User pledges assets via WSP UI/API  
+2. WSP locks funds and publishes a `Credit Request` on Redis stream  
+3. Exchange validates and accepts, credits internal ledger  
+4. WSP updates the CI key in Redis  
+5. User begins trading using credited funds  
+6. At EoD, Exchange sends settlement obligations report  
+7. Exchange pulls settled assets from WSP via API  
+8. WSP reduces CI keys to match asset movement  
 
 ---
 
-## Deployment Notes
-
-- Redis should be deployed with AOF (Append-Only File) persistence and high availability  
-- Streams should be configured with TTL based on regulatory or audit requirements  
-- Namespacing should follow strict access control rules to isolate counterparties
-
----
-
-For detailed implementation, see:
-- [Pledge Process](pledge-process)
-- [Credit Inventory Management](credit-inventory-management)
-- [Settlement Process](settlement-process)
+_For detailed implementation, see:_  
+- [Pledge Process](pledge-process)  
+- [Credit Inventory Management](credit-inventory-management)  
+- [Settlement Process](settlement-process)  
 - [Exchange Integration](exchange-integration)
-

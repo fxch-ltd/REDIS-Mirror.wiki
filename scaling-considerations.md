@@ -39,7 +39,7 @@ All thresholds are repeated in the [Capacity Cheat‑Sheet](capacity‑cheat‑s
 
 | Need                             | Topology                    | Notes                                  |
 |----------------------------------|-----------------------------|----------------------------------------|
-| Single‑region, low‑latency reads | **Master + Replicas**       | One write node, many read replicas     |
+| Single‑region, low‑latency reads | **[Master‑Replica Set](architecture#redis-masterreplica-set)** | Standard REDIS Mirror deployment (see Architecture)     |
 | Automatic fail‑over              | **Sentinel**                | Quorum outside primary AZ              |
 | > 250k ops/s or > 100 GB memory  | **Redis Cluster**           | Hash‑slot sharding                     |
 | Global read‑locality             | **Active‑Active CRDB**      | Last‑writer‑wins on conflict           |
