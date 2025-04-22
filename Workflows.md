@@ -119,12 +119,12 @@ sequenceDiagram
     participant User
     
     Note over Exchange: End of Day Processing
-    Exchange->>Exchange: Generate settlement report for each user
+    Exchange->>Exchange: Generate Settlement Obligations report for each user
     
     WSP->>Redis: XREAD BLOCK 0 STREAMS settlement:stream:{user_id} $
     Redis->>WSP: Return settlement stream entries
     
-    WSP->>WSP: Process settlement reports
+    WSP->>WSP: Process Settlement Obligations reports
     WSP->>User: Notify settlement initiated
     
     WSP->>Exchange: Transfer BOUGHT assets

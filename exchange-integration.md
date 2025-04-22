@@ -79,11 +79,11 @@ Maintain an internal ledger of trading credit granted.
 
 ---
 
-### Step 5: Publish Settlement Instructions
+### Step 5: Settlement Obligations  
 
-When trades are executed, send settlement instructions:
-- Include asset, amount, user ID, and destination
-- Publish via Redis stream (`settlement:<exchange>`)
+At the end of each trading day, the Exchange compiles a Settlement Obligations report — detailing all User asset SOLD and amounts owed — and sends it via e‑mail to the User.  
+- It is suggested that the email includes a CSV attachment of the obligations summary.  
+- Timestamp and digital signature are advised.
 
 ---
 
@@ -98,4 +98,3 @@ When trades are executed, send settlement instructions:
 For a full pledge-to-settlement flow, see:
 - [Credit Inventory Management](credit-inventory-management)
 - [Settlement Process](settlement-process)
-

@@ -40,11 +40,9 @@ sequenceDiagram
     participant WSP
     participant Blockchain
 
-    Exchange->>Exchange: Generate settlement report at EoD
-    Exchange->>Replica: Write settlement report to stream
-    WSP->>Replica: Read settlement report from stream
-    WSP->>WSP_Redis: Update settlement status
-
+    Exchange->>Exchange: Generate Settlement Obligations report at EoD
+    Exchange->>User: Send Settlement Obligations report via email
+    
     WSP->>Exchange: Transfer BOUGHT assets
     Exchange->>Exchange: Update funding balances
     WSP->>Blockchain: Withdraw BOUGHT assets
@@ -137,7 +135,7 @@ HGET CI:295478:BTC amount
 
 ## Reconciliation (Post-Settlement)
 
-Once settlement instructions are executed, both sides perform reconciliation to verify:
+Once Settlement Obligations are executed, both sides perform reconciliation to verify:
 
 - All obligations were fulfilled
 - Asset deltas match internal records

@@ -224,7 +224,7 @@ class RedisAdapter:
         self.pledge_manager.handle_pledge_response(custodian, uid, request_id, success)
     
     def _process_settlement_report(self, message_data):
-        """Process a settlement report event."""
+        """Process a Settlement Obligations report event."""
         # Extract settlement report data
         report = json.loads(message_data.get('report', '{}'))
         
@@ -555,8 +555,8 @@ sequenceDiagram
     participant WSP
     participant User
     
-    Exchange->>Redis: Publish settlement report (XADD)
-    Redis->>WSP: Forward settlement report
+    Exchange->>User: Send Settlement Obligations report via email
+    Exchange->>Redis: Publish settlement completion (XADD)
     WSP->>User: Notify settlement initiated
     
     WSP->>Exchange: Transfer BOUGHT assets to funding

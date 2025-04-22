@@ -426,7 +426,7 @@ The Community Edition focuses on the 1:1 Off-Exchange model where a user can ple
 1. User pledges assets to their Exchange account using WSP's UI
 2. Exchange credits the pledged amounts (creates/updates CI keys)
 3. User trades with the credited assets
-4. At agreed End-of-Day time, Exchange produces a settlement report
+4. At agreed End-of-Day time, Exchange produces a Settlement Obligations report and sends it via email to the User
 5. WSP transfers all bought assets to Funding, then withdraws them
 6. WSP deposits all sold assets plus negative P&L to Exchange
 7. Exchange marks all day's entries as "settled" when complete
