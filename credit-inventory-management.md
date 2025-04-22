@@ -23,6 +23,77 @@ CI is not the Exchange’s internal credit record. The Exchange maintains its ow
 - If accepted, the WSP decreases the CI key value to match.
 - If rejected, no change is made to the CI key, and the pledged funds remain locked at the WSP.
 
+#### Credit Decrease Validation
+
+For the Exchange to process a credit decrease request (negative delta), the following validation steps should be performed:
+
+1. **Custodian Validation**: Is the "custodian" recognized and an approved pledgor?
+2. **Account Validation**: Does the account "uid" relate to a regular User and is a master/funding account?
+3. **Asset Validation**: Does the Exchange offer credit in that "asset"?
+4. **Inventory Validation**: Is there enough real Inventory in target master account to support the CI decrease?
+
+The Exchange should reject the request if there is insufficient inventory in the target account.
+
+#### Response Format
+
+```json
+{
+  "custodian": "fireblocks", 
+  "request_id": "12h456k89", 
+  "uid": "295478", 
+  "timestamp": 1723643156, 
+  "asset": "usdt", 
+  "c_change": "-200000", 
+  "ci": "0", 
+  "status": "rejected", 
+  "reject_reason": "not enough inventory"
+}
+```
+
+#### Credit Decrease Processing
+
+Once the Exchange has acknowledged a Credit Request message and then approved it as a decrease request, it must:
+
+1. Remove from the target account UID an amount of asset equal to the CI decrease request
+2. Simultaneously record the "loan repayment" in the Exchange's books to the value of the asset reduced
+3. WSP updates the CI value accordingly
+
+#### Important Rules
+
+1. You can only decrease CI if there is enough Inventory in the master/funding target account
+2. If a CI decrease request is superior to the asset Inventory in target account, it MUST be rejected
+
+```mermaid
+flowchart TD
+    REQUEST[Credit Decrease Request] --> VALIDATE{Enough Inventory?}
+    VALIDATE -->|No| REJECT[Reject Request]
+    VALIDATE -->|Yes| COMPARE{Request > CI?}
+    
+    COMPARE -->|No| DECREASE[Decrease CI & Target Account]
+    COMPARE -->|Yes| COMPLEX[Complex Processing]
+    
+    COMPLEX --> STEP1[Step 1: Decrease CI & Target Account by CI amount]
+    STEP1 --> STEP2[Step 2: Transfer remaining from Target to Master Funding]
+    
+    DECREASE --> CONFIRM[Confirm Decrease]
+    STEP2 --> CONFIRM
+```
+
+#### Implementation Example
+
+```
+# User requests credit decrease of 5 BTC
+# Exchange validates and approves the request
+
+# Case 1: User has 5 BTC in master/funding account, CI is 10 BTC
+# Step 1: Exchange Decrease account real balance, WSP reduces CI
+HINCRBYFLOAT CI:295478:BTC amount -5.0
+# (Exchange decrease its internal credit ledger and reconciles with CI)
+
+# Step 2: Confirm the credit decrease
+XADD mirror:credit:response * custodian fireblocks request_id 12h456k89 uid 295478 timestamp 1723643156 asset btc c_change -5.0 ci 5.0 status accepted reject_reason n.a.
+```
+
 At no point does the Exchange edit the CI key. It may read it only to compare with its own internal record.
 
 ## Redis Key Role and Ownership

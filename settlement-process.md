@@ -60,6 +60,79 @@ sequenceDiagram
 
 *Figure 5: Settlement process data flow*
 
+## Automatic CI Decrease During Settlement
+
+Settlements will always be made by Exchange pulling real assets into the Master Funding section of an account. The WSP will automatically decrease any CI balance with the amount of assets that gets pulled by Exchange in Master Funding.
+
+Note: Pledge source vault should have a unique external whitelisted address being the User's Master/Funding account at the Exchange, ensuring safety for both User and Exchange.
+
+### Rules
+
+1. If the User deposits himself an asset in the Master/Funding account with an existing non-zero CI:
+   - First decrease CI & Master Funding account Inventory in equal amounts
+   - When CI reaches zero, the remaining deposit accumulates inventory in Master/Funding
+2. If an asset CI is 0, any transfer into Master Funding behaves like a regular deposit
+
+```mermaid
+flowchart TD
+    DEPOSIT[Asset Deposit to Master Funding] -->|"Trigger"| CHECK{CI exists for this asset?}
+    CHECK -->|"Yes"| COMPARE{Deposit amount > CI?}
+    CHECK -->|"No"| MAINTAIN[Maintain deposit in Master Funding]
+    
+    COMPARE -->|"No"| REDUCE[Reduce CI by deposit amount]
+    COMPARE -->|"Yes"| REDUCEALL[Reduce CI to zero]
+    REDUCEALL -->|"Remaining Amount"| MAINTAIN
+    
+    REDUCE -->|"Complete"| SETTLED[Mark CI as updated]
+```
+
+### Example
+
+1. Exchange accepted a Credit Request User made for 10 BTC:
+   - Exchange Lends 10 BTC in user Master Funding account
+   - WSP records the BTC CI of 10
+2. User SELLS 10 BTC/USDt @ 80,000
+3. Settlement process:
+   - User withdraws 800,000 USDt (anytime, no need to wait for EoD)
+   - Exchange pulls 10 BTC via WSP API to Master/Funding account
+4. 10 BTC received into Master Funding get immediately offset from outstanding 10 BTC CI
+5. Final balances: BTC = 0 & USDt = 0, all Exchange CI = 0
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Exchange
+    participant MasterFunding as Master Funding Account
+    participant CILedger as Credit Inventory Ledger
+    
+    Exchange->>MasterFunding: Credit 10 BTC (from CI)
+    Exchange->>CILedger: Record BTC CI = 10
+    User->>Exchange: Sell 10 BTC for 800,000 USDT
+    
+    Note over User,Exchange: Settlement Process
+    
+    Exchange->>User: Withdraw 800,000 USDT
+    User->>MasterFunding: Deposit 10 BTC
+    MasterFunding->>CILedger: Automatic CI Reduction (10 BTC)
+    CILedger->>CILedger: BTC CI = 0
+```
+
+### Implementation Example
+
+```
+# Initial state: User has CI of 10 BTC
+HGET CI:295478:BTC amount
+# Returns: "10.0"
+
+# During settlement: 10 BTC is deposited to Master/Funding
+# Exchange automatically reduces its credit record and WSP decreases CI to 0
+HINCRBYFLOAT CI:295478:BTC amount -10.0
+
+# Final state: CI is reduced to 0
+HGET CI:295478:BTC amount
+# Returns: "0.0"
+```
+
 ---
 
 ## Reconciliation (Post-Settlement)
@@ -96,4 +169,3 @@ flowchart TD
 - [Credit Inventory Management](credit-inventory-management)
 - [Example Scenarios](example-scenarios)
 - [Monitoring & Observability](monitoring-observability)
-
