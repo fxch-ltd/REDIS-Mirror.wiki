@@ -1,6 +1,6 @@
-# Redis Configuration — REDIS Mirror
+# Redis Configuration — OpenOES
 
-> For cluster & auto‑scaling details, see **scaling-considerations.md**.  
+> For cluster & auto‑scaling details, see **scaling-considerations.md**.
 > For full ACL patterns, see **security-model.md**.
 
 ---
@@ -158,5 +158,5 @@ Export via **redis_exporter**; Grafana dashboard ID 763.
 ### Summary
 
 Keep the replica **writable but locked‑down**, trim streams aggressively, and watch ACL rejects.  
-These baseline settings get REDIS Mirror into production with room to scale in the docs you pushed to *scaling‑considerations.md*.
+These baseline settings get OpenOES into production with room to scale in the docs you pushed to *scaling‑considerations.md*.
 

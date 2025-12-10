@@ -1,14 +1,14 @@
-# REDIS Mirror Data Structures
+# OpenOES Data Structures
 
-This document provides a comprehensive reference for the data structures used in Redis Mirror. Understanding these data structures is essential for implementing and extending the REDIS Mirror standard.
+This document provides a comprehensive reference for the data structures used in OpenOES. Understanding these data structures is essential for implementing and extending the OpenOES standard.
 
 ## Overview
 
-Redis Mirror uses a variety of data structures to represent and manage the state of the system. These data structures are stored in Redis and are accessed by the various components of the system.
+OpenOES uses a variety of data structures to represent and manage the state of the system. These data structures are stored in Redis and are accessed by the various components of the system.
 
 ```mermaid
 flowchart TD
-    DATA[Redis Mirror Data] -->|"Stored As"| REDIS_DS[Redis Data Structures]
+    DATA[OpenOES Data] -->|"Stored As"| REDIS_DS[Redis Data Structures]
     REDIS_DS -->|"Types"| STRING[Strings]
     REDIS_DS -->|"Types"| HASH[Hashes]
     REDIS_DS -->|"Types"| LIST[Lists]
@@ -24,11 +24,11 @@ flowchart TD
     LOGICAL_DS -->|"Types"| ASSET[Asset]
 ```
 
-*Figure 1: REDIS Mirror data structure overview*
+*Figure 1: OpenOES data structure overview*
 
 ## Redis Data Structures
 
-Redis Mirror leverages the following Redis data structures:
+OpenOES leverages the following Redis data structures:
 
 ### Strings
 
@@ -101,7 +101,7 @@ XADD exchange:binance:stream * type credit user_id 123 asset_id BTC amount 1.5
 
 ## Logical Data Structures
 
-Redis Mirror defines several logical data structures that are mapped to the underlying Redis data structures:
+OpenOES defines several logical data structures that are mapped to the underlying Redis data structures:
 
 ### Pledge
 
@@ -286,7 +286,7 @@ HSET asset:{id}:metadata key1 "value1" key2 "value2"
 
 ## Event Structures
 
-Redis Mirror uses events to communicate between components. These events are stored in Redis streams.
+OpenOES uses events to communicate between components. These events are stored in Redis streams.
 
 ### Pledge Event
 
@@ -355,7 +355,7 @@ erDiagram
 
 ## Redis Key Patterns
 
-Redis Mirror uses a standardized key naming convention to ensure consistency and avoid key collisions.
+OpenOES uses a standardized key naming convention to ensure consistency and avoid key collisions.
 
 ### Key Namespace
 
@@ -393,7 +393,7 @@ Where:
 
 ## Data Serialization
 
-Redis Mirror uses JSON for data serialization when storing complex data structures in Redis.
+OpenOES uses JSON for data serialization when storing complex data structures in Redis.
 
 ### JSON Schema
 
@@ -464,7 +464,7 @@ The following JSON schemas define the structure of the serialized data:
 
 ## Data Validation
 
-Redis Mirror implementations should validate data before storing it in Redis to ensure data integrity.
+OpenOES implementations should validate data before storing it in Redis to ensure data integrity.
 
 ### Validation Rules
 
@@ -536,7 +536,7 @@ def validate_pledge(pledge):
 
 ## Data Migration
 
-As the Redis Mirror standard evolves, data structures may need to be migrated to new formats.
+As the OpenOES standard evolves, data structures may need to be migrated to new formats.
 
 ### Migration Strategies
 
@@ -597,7 +597,7 @@ def get_pledge(redis_client, pledge_id):
 
 ## Summary
 
-Redis Mirror uses a variety of Redis data structures to represent and manage the state of the system. The key data structures include:
+OpenOES uses a variety of Redis data structures to represent and manage the state of the system. The key data structures include:
 
 1. **Pledge**: Represents a user's commitment to lock assets at their WSP to the unique benefit of a designated Exchange
 2. **Credit Inventory**: Represents the credit extended to a User by an Exchange
@@ -610,5 +610,5 @@ These data structures are stored in Redis using a standardized key naming conven
 ---
 
 **Next:**
-- API Reference - API reference for Redis Mirror
+- API Reference - API reference for OpenOES
 - Redis Keys - Documentation of Redis key standards

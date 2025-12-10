@@ -1,6 +1,6 @@
 # Core Concepts
 
-Core Concepts of REDIS Mirror: key players, credit tracking, and pledge lifecycle.
+Core Concepts of OpenOES: key players, credit tracking, and pledge lifecycle.
 
 ---
 

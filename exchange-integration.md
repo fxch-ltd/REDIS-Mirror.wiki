@@ -1,6 +1,6 @@
-# Exchange Integration Guide for REDIS Mirror
+# Exchange Integration Guide for OpenOES
 
-This document provides a comprehensive step-by-step guide for exchanges to integrate with the REDIS Mirror standard. It covers implementation details, code patterns, testing procedures, and operational considerations.
+This document provides a comprehensive step-by-step guide for exchanges to integrate with the OpenOES standard. It covers implementation details, code patterns, testing procedures, and operational considerations.
 
 > _For overall system architecture and role mapping, see the [Architecture](architecture) page._
 
@@ -8,7 +8,7 @@ This document provides a comprehensive step-by-step guide for exchanges to integ
 
 ## Integration Overview
 
-Integrating an exchange with REDIS Mirror involves several key components:
+Integrating an exchange with OpenOES involves several key components:
 - A Redis client capable of reading/writing to streams
 - A credit management module to process pledges and CI updates
 - A reconciliation service to track settlement completion
@@ -30,7 +30,7 @@ First, establish a connection to the Redis infrastructure. Below are examples in
 import redis
 from redis.sentinel import Sentinel
 
-class RedisMirrorClient:
+class OpenOESClient:
     def __init__(self, host, port, password, use_sentinel=False, sentinel_hosts=None):
         if use_sentinel and sentinel_hosts:
             self.sentinel = Sentinel(sentinel_hosts, socket_timeout=0.5)

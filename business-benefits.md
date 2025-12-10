@@ -1,6 +1,6 @@
-# Business Benefits of REDIS Mirror
+# Business Benefits of OpenOES
 
-REDIS Mirror provides significant business benefits to all participants in the cryptocurrency trading ecosystem. This document outlines these benefits for each stakeholder group and compares REDIS Mirror to existing solutions.
+OpenOES provides significant business benefits to all participants in the cryptocurrency trading ecosystem. This document outlines these benefits for each stakeholder group and compares OpenOES to existing solutions.
 
 
 ### 1. Competitive Advantage
@@ -27,14 +27,14 @@ flowchart LR
     end
     
     subgraph After
-        E2[Exchange] -->|Redis Mirror| RM[Redis]
+        E2[Exchange] -->|OpenOES| RM[Redis]
         RM -->|Standard Protocol| C4[Custodian 1]
         RM -->|Standard Protocol| C5[Custodian 2]
         RM -->|Standard Protocol| C6[Custodian 3]
     end
 ```
 
-*Figure 1: Integration landscape before and after Redis Mirror*
+*Figure 1: Integration landscape before and after OpenOES*
 
 ### 3. Operational Simplicity
 
@@ -46,7 +46,7 @@ flowchart LR
 ## Comparison with proprietary solutions
 
 
-| Aspect | Proprietary Solutions | REDIS Mirror |
+| Aspect | Proprietary Solutions | OpenOES |
 |--------|----------------------|--------------|
 | **Integration Effort** | High (custom per provider) | Low (one standard) |
 | **Maintenance** | Complex (multiple APIs) | Simple (one protocol) |
@@ -64,7 +64,7 @@ flowchart LR
 A Tier-1 Exchange with limited engineering resources wants to offer more institutional trading services:
 
 - **Proprietary solutions**: Needs 6-12 months per custodian integration
-- **REDIS Mirror**: One 2-month integration supports multiple WSP/custodians
+- **OpenOES**: One 2-month integration supports multiple WSP/custodians
 ~ 75% reduction in time-to-market, 60% cost savings
 
 ### Case Study 2: Custodian Expanding Services
@@ -72,22 +72,22 @@ A Tier-1 Exchange with limited engineering resources wants to offer more institu
 A custodian looking to expand service offerings to trading clients:
 
 - **Proprietary solution**: Hard sell to get 1-2 Exchanges to consider integration
-- **REDIS Mirror**: Easier sell, reusable effort for Exchange
+- **OpenOES**: Easier sell, reusable effort for Exchange
 - **Result**: 1 = 5+ and growing
 
 
 ## Summary
 
-Redis Mirror delivers substantial business benefits across the trading ecosystem:
+OpenOES delivers substantial business benefits across the trading ecosystem:
 
 - **For Exchanges**: Simplified integration, reduced complexity, reusability
 - **For WSPs**: Easier to convince Exchanges, operationally efficient, competition gap fill
 - **For End Users**: Required fund security, trading choices, streamlined experience
 
-By standardizing off-exchange integration, REDIS Mirror creates a more efficient, secure, and flexible trading environment that benefits all participants.
+By standardizing off-exchange integration, OpenOES creates a more efficient, secure, and flexible trading environment that benefits all participants.
 
 ---
 
 **Next:**
 - Implementation Models - Compare different implementation approaches
-- Integration Guide - Learn how to integrate with Redis Mirror
+- Integration Guide - Learn how to integrate with OpenOES

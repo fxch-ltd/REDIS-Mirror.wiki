@@ -1,8 +1,8 @@
-# REDIS Mirror System Architecture
+# OpenOES System Architecture
 
-> _This page is the canonical reference for REDIS Mirror system architecture. Other pages may summarize concepts without repeating these diagrams._
+> _This page is the canonical reference for OpenOES system architecture. Other pages may summarize concepts without repeating these diagrams._
 
-This document outlines the system-wide architecture of the REDIS Mirror model, including participant roles, Redis key namespace, master‑replica deployment, and data flow.
+This document outlines the system-wide architecture of the OpenOES model, including participant roles, Redis key namespace, master‑replica deployment, and data flow.
 
 ---
 

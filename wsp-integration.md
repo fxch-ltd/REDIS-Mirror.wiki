@@ -1,10 +1,10 @@
-# WSP Integration Guide for Redis Mirror
+# WSP Integration Guide for OpenOES
 
-This document provides a comprehensive step-by-step guide for Wallet Service Providers (WSPs) to integrate with the Redis Mirror standard. It covers implementation details, code patterns, testing procedures, and operational considerations.
+This document provides a comprehensive step-by-step guide for Wallet Service Providers (WSPs) to integrate with the OpenOES standard. It covers implementation details, code patterns, testing procedures, and operational considerations.
 
 ## Integration Overview
 
-Integrating a WSP with Redis Mirror involves several key components:
+Integrating a WSP with OpenOES involves several key components:
 
 ```mermaid
 flowchart TD
@@ -15,7 +15,7 @@ flowchart TD
         SETTLEMENT[Settlement System]
     end
     
-    subgraph "Redis Mirror Components"
+    subgraph "OpenOES Components"
         ADAPTER[Redis Adapter]
         PLEDGE[Pledge Manager]
         SETTLEMENT_MGR[Settlement Manager]
@@ -45,7 +45,7 @@ First, establish a connection to the Redis infrastructure. Below are examples in
 import redis
 from redis.sentinel import Sentinel
 
-class RedisMirrorClient:
+class OpenOESClient:
     def __init__(self, host, port, password, use_sentinel=False, sentinel_hosts=None):
         if use_sentinel and sentinel_hosts:
             self.sentinel = Sentinel(sentinel_hosts, socket_timeout=0.5)
@@ -795,7 +795,7 @@ class TestRedisAdapter(unittest.TestCase):
 
 ### Monitoring
 
-Implement comprehensive monitoring for the Redis Mirror integration:
+Implement comprehensive monitoring for the OpenOES integration:
 
 1. **Key Metrics to Monitor**:
    - Pledge request rate and success/failure ratio
@@ -820,7 +820,7 @@ Implement robust error handling:
    - Queue failed operations for retry
 
 2. **Logging**:
-   - Log all Redis Mirror events with appropriate context
+   - Log all OpenOES events with appropriate context
    - Include correlation IDs for tracing
    - Log performance metrics for monitoring
 
@@ -855,14 +855,14 @@ Use this checklist to ensure a complete implementation:
 
 ## Summary
 
-Integrating a WSP with Redis Mirror involves several key components:
+Integrating a WSP with OpenOES involves several key components:
 - Redis client for communication
 - Redis Adapter for stream event handling
 - Pledge Manager for user pledge requests
 - Vault Manager for secure asset storage
 - Settlement Manager for end-of-day settlement
 
-By following this guide, WSPs can implement a robust integration with the Redis Mirror standard, enabling off-exchange trading capabilities for their users.
+By following this guide, WSPs can implement a robust integration with the OpenOES standard, enabling off-exchange trading capabilities for their users.
 
 ---
 

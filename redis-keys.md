@@ -1,10 +1,10 @@
-# Redis Mirror Key Standards
+# OpenOES Key Standards
 
-This document provides a comprehensive reference for the Redis key patterns and stream operations used in the Redis Mirror Community Edition system, based on the actual implementation.
+This document provides a comprehensive reference for the Redis key patterns and stream operations used in the OpenOES Community Edition system, based on the actual implementation.
 
 ## Key Naming Patterns
 
-Redis Mirror uses a consistent naming pattern for keys to facilitate organization, readability, and prevent key collisions.
+OpenOES uses a consistent naming pattern for keys to facilitate organization, readability, and prevent key collisions.
 
 ```mermaid
 flowchart TD
@@ -16,7 +16,7 @@ flowchart TD
 
 ## Credit Inventory Keys
 
-The foundation of Redis Mirror is the Credit Inventory (CI) system, which represents the double-entry bookkeeping mechanism for tracking pledged assets and obligations:
+The foundation of OpenOES is the Credit Inventory (CI) system, which represents the double-entry bookkeeping mechanism for tracking pledged assets and obligations:
 
 | Key Pattern | Type | Description | Example |
 |-------------|------|-------------|---------|
@@ -41,11 +41,11 @@ HINCRBYFLOAT CI:42220:BTC amount -0.5
 
 ## Redis Streams
 
-Redis Mirror leverages Redis Streams for real-time event processing and communication between systems. Streams are append-only data structures that allow multiple producers to add messages and multiple consumers to read messages.
+OpenOES leverages Redis Streams for real-time event processing and communication between systems. Streams are append-only data structures that allow multiple producers to add messages and multiple consumers to read messages.
 
 ### Stream Key Patterns
 
-Redis Mirror uses various stream keys for different types of events and communication channels:
+OpenOES uses various stream keys for different types of events and communication channels:
 
 | Stream Name | Purpose | Example Message Structure |
 |-------------|---------|---------------------------|
@@ -57,7 +57,7 @@ Redis Mirror uses various stream keys for different types of events and communic
 
 ### Credit Request and Response Streams
 
-Redis Mirror uses dedicated streams for Credit Inventory (CI) management:
+OpenOES uses dedicated streams for Credit Inventory (CI) management:
 
 | Stream Key | Purpose | Direction |
 |------------|---------|-----------|
@@ -237,7 +237,7 @@ XREAD BLOCK 5000 STREAMS stream1 stream2 $ $
 
 ### Consumer Groups
 
-For reliable message processing, Redis Mirror uses consumer groups, which allow multiple consumers to coordinate message consumption:
+For reliable message processing, OpenOES uses consumer groups, which allow multiple consumers to coordinate message consumption:
 
 ```
 # Create a consumer group
@@ -267,7 +267,7 @@ XACK some_stream mygroup 1712224800-0 1712224800-1 1712224800-2
 
 ### Handling Pending Messages
 
-Messages that have been delivered to consumers but not acknowledged remain in a "pending" state. Redis Mirror includes mechanisms to handle these pending messages:
+Messages that have been delivered to consumers but not acknowledged remain in a "pending" state. OpenOES includes mechanisms to handle these pending messages:
 
 ```
 # Get information about pending messages
@@ -282,7 +282,7 @@ XCLAIM some_stream mygroup consumer2 60000 1712224800-0 1712224800-1
 
 ## Stream Processing Patterns
 
-Redis Mirror implements several patterns for effective stream processing:
+OpenOES implements several patterns for effective stream processing:
 
 ### Consumer Group Pattern
 
@@ -325,7 +325,7 @@ for stream_name, message_list in messages:
 
 ### Error Handling and Recovery
 
-Redis Mirror implements robust error handling for stream processing:
+OpenOES implements robust error handling for stream processing:
 
 ```python
 # Check for pending messages
@@ -364,7 +364,7 @@ if pending_info and pending_info['pending'] > 0:
 
 ## Credit Inventory (CI) Model
 
-The Redis Mirror Community Edition implements a 1:1 Off-Exchange model (Level 0) using a Credit Inventory (CI) system. This represents the double-entry bookkeeping mechanism for tracking pledged assets and obligations.
+The OpenOES Community Edition implements a 1:1 Off-Exchange model (Level 0) using a Credit Inventory (CI) system. This represents the double-entry bookkeeping mechanism for tracking pledged assets and obligations.
 
 ### Example CI Workflow
 
@@ -389,11 +389,11 @@ HINCRBYFLOAT CI:42220:USDT amount 420000.0
 
 ### Replication Flow
 
-In the Community Edition, the Redis Mirror facilitates communication between the WSP's system and the Exchange:
+In the Community Edition, the OpenOES facilitates communication between the WSP's system and the Exchange:
 
 ```mermaid
 flowchart LR
-    WSP[WSP/Custodian] -->|"Pledge/Unpledge"| REDIS[Redis Mirror]
+    WSP[WSP/Custodian] -->|"Pledge/Unpledge"| REDIS[OpenOES]
     REDIS -->|"Credit/Update Inventory"| EXCHANGE[Exchange]
     EXCHANGE -->|"Settlement Reports"| WSP
 ```
@@ -419,7 +419,7 @@ sequenceDiagram
     Note over Redis,Exchange: CI:42220:BTC -6.0<br>CI:42220:USDT +420000.0
 ```
 
-## Redis Mirror for Off-Exchange Non-Custodial Pledge Model
+## OpenOES for Off-Exchange Non-Custodial Pledge Model
 
 The Community Edition focuses on the 1:1 Off-Exchange model where a user can pledge assets through a WSP to an Exchange without transferring them. The process works as follows:
 
@@ -447,7 +447,7 @@ HINCRBYFLOAT CI:42220:BTC amount +4  # Now CI balance is 0, settlement complete
 
 ## Redis Namespace Convention
 
-The standard namespace convention for Redis Mirror keys is:
+The standard namespace convention for OpenOES keys is:
 
 ```
 custodian:uid:assetid:chainid:b_address:c_requestid:c_request:ci
@@ -521,7 +521,7 @@ Regularly verify that the sum of all CI entries balances to zero (accounting pri
 
 ### 6. Monitoring and Metrics
 
-Track key metrics for Redis Mirror operations:
+Track key metrics for OpenOES operations:
 
 - Stream processing latency
 - Consumer group pending messages
@@ -533,5 +533,5 @@ Track key metrics for Redis Mirror operations:
 
 **Next:**
 - Data Structures - Detailed information about Redis data structures used
-- API Reference - API documentation for Redis Mirror
+- API Reference - API documentation for OpenOES
 - Credit Management - Detailed information about credit management processes

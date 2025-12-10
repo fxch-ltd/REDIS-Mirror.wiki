@@ -1,6 +1,6 @@
-# REDIS Mirror Glossary
+# OpenOES Glossary
 
-This document provides definitions for terms used throughout the REDIS Mirror documentation. Understanding these terms is essential for working with the Redis Mirror system.
+This document provides definitions for terms used throughout the OpenOES documentation. Understanding these terms is essential for working with the OpenOES system.
 
 ## A
 
@@ -11,7 +11,7 @@ A feature in Redis 6.0+ that allows fine-grained control over user permissions, 
 A Redis persistence option that logs every write operation received by the server, which can be replayed at server startup to reconstruct the original dataset.
 
 ### Asset
-A digital asset (cryptocurrency, token, etc.) that can be pledged and traded within the REDIS Mirror system.
+A digital asset (cryptocurrency, token, etc.) that can be pledged and traded within the OpenOES system.
 
 ### Asynchronous Processing
 A programming paradigm where operations are performed without blocking the main execution thread, allowing the system to continue processing other tasks while waiting for the operation to complete.
@@ -142,14 +142,14 @@ An open-source, in-memory data structure store used as a database, cache, and me
 ### Redis Cluster
 A distributed implementation of Redis that automatically shards data across multiple Redis nodes.
 
-### REDIS Mirror
+### OpenOES
 This standard communication for enabling off-exchange trading using assets that remain securely held at a Wallet Service Provider.
 
 ### Redis Sentinel
 A high availability solution for Redis that monitors Redis instances and performs automatic failover if the master becomes unavailable.
 
 ### Redis Stream
-A Redis data type that represents an append-only log, used for event sourcing and processing in Redis Mirror.
+A Redis data type that represents an append-only log, used for event sourcing and processing in OpenOES.
 
 ### Retry Mechanism
 A technique for handling transient failures by automatically retrying failed operations.
@@ -222,26 +222,26 @@ The process of detecting, responding to, and recovering from error conditions in
 ## Technical Terms
 
 ### Redis Pub/Sub API
-The primary mechanism for real-time communication between WSPs and exchanges in the REDIS Mirror system.
+The primary mechanism for real-time communication between WSPs and exchanges in the OpenOES system.
 
 ### Redis Stream API
-Used for event sourcing and processing in the REDIS Mirror system.
+Used for event sourcing and processing in the OpenOES system.
 
 ### REST API
-Used for administrative and reporting functions in the REDIS Mirror system.
+Used for administrative and reporting functions in the OpenOES system.
 
 ### WebSocket API
-Used for real-time updates to user interfaces in the REDIS Mirror system.
+Used for real-time updates to user interfaces in the OpenOES system.
 
 ### Redis Key Standards
-Standardized conventions for naming and organizing Redis keys in the REDIS Mirror system.
+Standardized conventions for naming and organizing Redis keys in the OpenOES system.
 
 ### Data Structures
-The various data structures used to represent and manage the state of the REDIS Mirror system.
+The various data structures used to represent and manage the state of the OpenOES system.
 
 ## Summary
 
-This glossary provides definitions for terms used throughout the REDIS Mirror documentation. Understanding these terms is essential for working with the REDIS Mirror system effectively.
+This glossary provides definitions for terms used throughout the OpenOES documentation. Understanding these terms is essential for working with the OpenOES system effectively.
 
 ---
 

@@ -1,10 +1,10 @@
 # 1:1 Off-Exchange Non-Custodial Pledge Model
 
-The 1:1 Off-Exchange model is the foundational implementation of REDIS Mirror, providing a straightforward approach for WSPs or Custodians to offer their Users to trade on exchanges using assets that remain securely held in their Wallets or Custody account.
+The 1:1 Off-Exchange model is the foundational implementation of OpenOES, providing a straightforward approach for WSPs or Custodians to offer their Users to trade on exchanges using assets that remain securely held in their Wallets or Custody account.
 
 ## Overview
 
-In this model, a User of a REDIS Mirror-compliant Wallet or Custodian can "pledge" a portion of their assets to a designated Exchange in a 1:1 ratio without transferring them. The pledge, being treated "As-Good-As-Cash," allows the Exchange to "mirror" these assets in the User's Exchange account for trading purposes.
+In this model, a User of a OpenOES-compliant Wallet or Custodian can "pledge" a portion of their assets to a designated Exchange in a 1:1 ratio without transferring them. The pledge, being treated "As-Good-As-Cash," allows the Exchange to "mirror" these assets in the User's Exchange account for trading purposes.
 
 A real daily transfer of assets at a mutually agreed End-of-Day (EoD) is expected to settle the trading activity of the user.
 
@@ -135,9 +135,9 @@ When implementing the 1:1 Off-Exchange model, Exchanges, WSPs and Custodians mus
 
 ## Summary
 
-The 1:1 Off-Exchange Non-Custodial Pledge Model is a REDIS Mirror standard implementation that enables Users to trade on Exchanges using assets that remain securely held at their WSP/Custodians.
+The 1:1 Off-Exchange Non-Custodial Pledge Model is a OpenOES standard implementation that enables Users to trade on Exchanges using assets that remain securely held at their WSP/Custodians.
 
 ---
 
 **Next:**
-- Integration Guide - Learn how to integrate with Redis Mirror
+- Integration Guide - Learn how to integrate with OpenOES

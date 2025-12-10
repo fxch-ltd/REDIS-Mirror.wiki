@@ -1,6 +1,6 @@
-# REDIS Mirror
+# OpenOES
 
-REDIS Mirror is a standardized protocol for "off-Exchange" integration between cryptocurrency Exchanges and Wallet Service Providers (WSPs)/custodians. It leverages Redis distributed cache technology to enable Exchanges to "mirror" User asset balances held at WSPs without requiring direct asset transfers.
+OpenOES is a standardized protocol for "off-Exchange" integration between cryptocurrency Exchanges and Wallet Service Providers (WSPs)/custodians. It leverages Redis distributed cache technology to enable Exchanges to "mirror" User asset balances held at WSPs without requiring direct asset transfers.
 
 ## Technical Architecture
 
@@ -25,7 +25,7 @@ flowchart TD
     EXCHANGE -->|Read CI Values| REPLICA
     WSP -->|Subscribe to| REPLICA
     
-    subgraph "REDIS Mirror CE"
+    subgraph "OpenOES Community Edition"
         WSP_REDIS
         REPLICA
     end
@@ -35,7 +35,7 @@ flowchart TD
 
 Leading WSPs have developed bespoke "off-Exchange" custody solutions that require Exchanges to implement custom integrations for each provider. This creates integration complexity, resource overhead, limited scalability, and security concerns.
 
-REDIS Mirror addresses these challenges by providing a standardized integration layer using Redis as the communication mechanism. This enables:
+OpenOES addresses these challenges by providing a standardized integration layer using Redis as the communication mechanism. This enables:
 
 - A common protocol for all custodian integrations
 - Simplified implementation compared to proprietary APIs
@@ -44,7 +44,7 @@ REDIS Mirror addresses these challenges by providing a standardized integration 
 
 ## Business Benefits
 
-- Single‑standard integration: one Redis Mirror protocol replaces multiple bespoke APIs, cutting development effort by ~75%.  
+- Single‑standard integration: one OpenOES protocol replaces multiple bespoke APIs, cutting development effort by ~75%.
 - Familiar technology stack: leverages existing Redis skills and tooling, minimizing ramp‑up and maintenance costs.  
 - Many‑to‑many scalability: support any number of Exchanges and WSPs with a single implementation.  
 - Consistent settlement & security: standardized process and ACL‑driven policies ensure reliability and compliance.  
@@ -71,7 +71,7 @@ user exchange on ><exchange-password> ~* -@all +xadd +get +auth +ping +info
 
 ## How It Works
 
-REDIS Mirror uses Redis distributed cache technology to enable real-time synchronization between WSPs and Exchanges:
+OpenOES uses Redis distributed cache technology to enable real-time synchronization between WSPs and Exchanges:
 
 ```mermaid
 flowchart LR

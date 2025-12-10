@@ -1,6 +1,6 @@
 # Error Handling
 
-This page provides guidance on handling errors in the **REDIS Mirror** system. Proper error handling is essential for ensuring the reliability, security, and operational efficiency of the system.
+This page provides guidance on handling errors in the **OpenOES** system. Proper error handling is essential for ensuring the reliability, security, and operational efficiency of the system.
 
 > 🛠️ Extended retry/DLQ code lives in [Extended Error Patterns](error-handling-extended-reference).  
 > 📈 Monitoring thresholds in [Monitoring & Observability](monitoring-observability).

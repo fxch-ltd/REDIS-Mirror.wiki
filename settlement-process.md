@@ -1,6 +1,6 @@
 # Settlement Process
 
-This document describes the steps involved in the settlement process of Redis Mirror, following the conclusion of a day of User Exchange trading using his credited assets. It ensures that owed assets are transferred appropriately to Exchange and that records are kept and a new cycle can commence on a clean slate.
+This document describes the steps involved in the settlement process of OpenOES, following the conclusion of a day of User Exchange trading using his credited assets. It ensures that owed assets are transferred appropriately to Exchange and that records are kept and a new cycle can commence on a clean slate.
 
 > 🔁 For end-to-end trading scenarios, see [Example Scenarios](example-scenarios).  
 > 📊 For reconciliation logic, see [Credit Inventory Management](credit-inventory-management).
@@ -9,7 +9,7 @@ This document describes the steps involved in the settlement process of Redis Mi
 
 ## Overview
 
-Settlement in REDIS Mirror is a one-way on-chain operation, typically executed at the end of the trading day. This is due to the fact that Users are free to withdraw assets from Exchange at any time and should be responsible for doing so, following their own risk policies.
+Settlement in OpenOES is a one-way on-chain operation, typically executed at the end of the trading day. This is due to the fact that Users are free to withdraw assets from Exchange at any time and should be responsible for doing so, following their own risk policies.
 => All balances on the User's Exchange account are theirs (including credited assets) and a available to withdraw anytime. The Pledged assets are "as-good-as-cash" and therefore guarantees the Exchange they will be recovered. 
 
 Purpose of Settlement:
